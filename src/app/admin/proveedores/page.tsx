@@ -1,164 +1,109 @@
-import Link from 'next/link'
-import { createClient } from '@/lib/supabase/server'
-import { Button } from '@/components/ui/button'
-import { STATUS_LABELS, STATUS_STYLES, sortByCategoryTree } from '@/lib/constants'
-import type { ProviderStatus, ProviderWithCategory } from '@/lib/types'
-import ProvidersTableActions from './_components/providers-table-actions'
-import CsvImport from '@/components/admin/csv-import'
+"use client";
+import NextLink from "next/link";
+import { useMemo, useState } from "react";
+import { getCategory } from "@/lib/data/catalog";
+import { PROVIDERS } from "@/lib/data/providers";
+import { useT } from "@/lib/i18n";
+import { cn } from "@/lib/hooks";
+import { setProviderStatus, useStore, type ProviderStatus } from "@/lib/store";
+import { PageHead } from "@/components/dashboard";
+import { Button, Card, Toast, VerifiedBadge, inputClass } from "@/components/ui";
+import { Link as LinkIcon, Upload } from "@/components/icons";
+import { baseClicks } from "../mock";
 
-const PAGE_SIZE = 20
+const STATUSES: ProviderStatus[] = ["published", "pending", "draft", "paused"];
+const DOT: Record<ProviderStatus, string> = { published: "bg-cian", pending: "bg-borde-input", draft: "bg-crema-hundido border border-borde-input", paused: "bg-tinta-suave" };
 
-export default async function ProvidersPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ page?: string; status?: string; category?: string }>
-}) {
-  const params = await searchParams
-  const page = Number(params.page ?? 1)
-  const from = (page - 1) * PAGE_SIZE
-  const to = from + PAGE_SIZE - 1
+export default function AdminProviders() {
+  const { t, l } = useT();
+  const status = useStore((s) => s.providerStatus);
+  const clicks = useStore((s) => s.clicks);
+  const overrides = useStore((s) => s.overrides);
+  const [q, setQ] = useState("");
+  const [filter, setFilter] = useState<ProviderStatus | "">("");
+  const [toast, setToast] = useState<string | null>(null);
+  const flash = (m: string) => { setToast(m); setTimeout(() => setToast(null), 2800); };
 
-  const supabase = await createClient()
-
-  let query = supabase
-    .from('providers')
-    .select('*, categories(id, name, slug)', { count: 'exact' })
-    .order('created_at', { ascending: false })
-    .range(from, to)
-
-  if (params.status) query = query.eq('status', params.status)
-  if (params.category) query = query.eq('categories.slug', params.category)
-
-  const { data: providers, count } = await query
-  const { data: categories } = await supabase.from('categories').select('id, name, slug').order('name')
-
-  const totalPages = Math.ceil((count ?? 0) / PAGE_SIZE)
+  const rows = useMemo(() => {
+    const n = q.trim().toLowerCase();
+    return PROVIDERS.filter((p) => {
+      const st = status[p.id] ?? "published";
+      if (filter && st !== filter) return false;
+      const name = overrides[p.id]?.name ?? p.name;
+      return !n || `${name} ${p.zone} ${p.category}`.toLowerCase().includes(n);
+    });
+  }, [q, filter, status, overrides]);
 
   return (
-    <div className="p-8">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-xl font-bold text-white">Proveedores</h1>
-          <p className="text-sm text-white/55 mt-0.5">{count ?? 0} total</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <CsvImport />
-          <Button asChild>
-            <Link href="/admin/proveedores/nuevo">+ Nuevo proveedor</Link>
-          </Button>
-        </div>
+    <>
+      <PageHead
+        title={t("admin.providers")}
+        action={<Button variant="secondary" onClick={() => flash(t("admin.importDone"))}><Upload size={18} /> {t("admin.importCsv")}</Button>}
+      />
+      <div className="flex flex-wrap gap-3 mb-5">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("admin.search")} aria-label={t("admin.search")} className={cn(inputClass, "max-w-[320px]")} />
+        <select value={filter} onChange={(e) => setFilter(e.target.value as ProviderStatus | "")} aria-label={t("admin.status")} className={cn(inputClass, "max-w-[200px]")}>
+          <option value="">{t("admin.status")}: —</option>
+          {STATUSES.map((s) => <option key={s} value={s}>{t(`admin.status.${s}`)}</option>)}
+        </select>
       </div>
-
-      {/* Filters */}
-      <form className="flex gap-2 mb-4">
-        <select
-          name="status"
-          defaultValue={params.status ?? ''}
-          className="h-9 rounded-sm border border-input bg-planneo-900 px-3 text-sm text-white/75 focus-visible:ring-2 focus-visible:ring-planneo-300"
-        >
-          <option value="">Todos los estados</option>
-          {Object.entries(STATUS_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </select>
-
-        <select
-          name="category"
-          defaultValue={params.category ?? ''}
-          className="h-9 rounded-sm border border-input bg-planneo-900 px-3 text-sm text-white/75 focus-visible:ring-2 focus-visible:ring-planneo-300"
-        >
-          <option value="">Todas las categorías</option>
-          {sortByCategoryTree(categories ?? []).map((c) => (
-            <option key={c.id} value={c.slug}>{c.name}</option>
-          ))}
-        </select>
-
-        <Button type="submit" variant="outline" size="sm">Filtrar</Button>
-        <Button type="reset" variant="ghost" size="sm" asChild>
-          <Link href="/admin/proveedores">Limpiar</Link>
-        </Button>
-      </form>
-
-      {/* Table */}
-      <div className="bg-planneo-900 rounded-md border border-white/10 overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-white/[0.04] border-b border-white/10">
+      <Card className="overflow-x-auto p-0">
+        <table className="w-full min-w-[760px] text-left text-sm">
+          <thead className="text-[13px] text-tinta-suave">
             <tr>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-white/55 uppercase tracking-wide">Nombre</th>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-white/55 uppercase tracking-wide">Categoría</th>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-white/55 uppercase tracking-wide">Zona</th>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-white/55 uppercase tracking-wide">Estado</th>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-white/55 uppercase tracking-wide">Creado</th>
-              <th className="px-4 py-3" />
+              <th className="px-5 py-3.5 font-semibold">{t("admin.providers")}</th>
+              <th className="px-3 py-3.5 font-semibold">{t("favs.category")}</th>
+              <th className="px-3 py-3.5 font-semibold">{t("favs.zone")}</th>
+              <th className="px-3 py-3.5 font-semibold text-right">{t("admin.clicks")}</th>
+              <th className="px-3 py-3.5 font-semibold">{t("admin.status")}</th>
+              <th className="px-5 py-3.5 font-semibold text-right">{t("admin.actions")}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/10">
-            {!providers?.length && (
-              <tr>
-                <td colSpan={6} className="px-4 py-12 text-center text-white/50">
-                  Sin proveedores. Crea uno o importa un CSV.
-                </td>
-              </tr>
-            )}
-            {(providers as ProviderWithCategory[])?.map((p) => (
-              <tr key={p.id} className="hover:bg-white/[0.07] transition-colors">
-                <td className="px-4 py-3 font-medium text-white">
-                  {p.name}
-                  <span className="block text-xs text-white/50 font-normal">{p.slug}</span>
-                </td>
-                <td className="px-4 py-3 text-white/60">
-                  {p.categories?.name ?? '—'}
-                  {p.subcategory ? (
-                    <span className="block text-xs text-white/45 font-normal">{p.subcategory}</span>
-                  ) : null}
-                </td>
-                <td className="px-4 py-3 text-white/60">{p.zona ?? '—'}</td>
-                <td className="px-4 py-3">
-                  <StatusBadge status={p.status} />
-                </td>
-                <td className="px-4 py-3 text-white/55">
-                  {new Date(p.created_at).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: '2-digit' })}
-                </td>
-                <td className="px-4 py-3">
-                  <ProvidersTableActions provider={p} />
-                </td>
-              </tr>
-            ))}
+          <tbody>
+            {rows.map((p) => {
+              const st = status[p.id] ?? "published";
+              return (
+                <tr key={p.id} className="border-t border-borde-card">
+                  <td className="px-5 py-3">
+                    <div className="flex items-center gap-3">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.photos[0]} alt="" className="size-10 rounded-[10px] object-cover shrink-0" />
+                      <div className="min-w-0">
+                        <NextLink href={`/${p.category}/${p.slug}`} target="_blank" className="font-semibold text-tinta hover:text-cian-profundo">{overrides[p.id]?.name ?? p.name}</NextLink>
+                        {p.verified && <div className="mt-0.5"><VerifiedBadge small /></div>}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-3 py-3 text-tinta-suave">{l(getCategory(p.category)!.short)}</td>
+                  <td className="px-3 py-3 text-tinta-suave">{p.zone}</td>
+                  <td className="px-3 py-3 text-right font-semibold tabular-nums">{baseClicks(p.id) + (clicks[p.id] ?? 0)}</td>
+                  <td className="px-3 py-3">
+                    <label className="inline-flex items-center gap-2">
+                      <span className={cn("size-2.5 rounded-full", DOT[st])} aria-hidden="true" />
+                      <select value={st} onChange={(e) => setProviderStatus(p.id, e.target.value as ProviderStatus)} aria-label={`${t("admin.status")} · ${p.name}`} className="bg-transparent border border-borde-card rounded-[8px] px-2 min-h-9 text-sm cursor-pointer">
+                        {STATUSES.map((s) => <option key={s} value={s}>{t(`admin.status.${s}`)}</option>)}
+                      </select>
+                    </label>
+                  </td>
+                  <td className="px-5 py-3 text-right">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(`https://planneo.com.mx/reclamar/${p.slug}-${p.id}`).catch(() => {});
+                        flash(t("admin.copied"));
+                      }}
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-cian-profundo hover:text-tinta min-h-10 cursor-pointer"
+                    >
+                      <LinkIcon size={15} /> {t("admin.claimLink")}
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
-      </div>
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between mt-4">
-          <p className="text-sm text-white/55">Página {page} de {totalPages}</p>
-          <div className="flex gap-2">
-            {page > 1 && (
-              <Button variant="outline" size="sm" asChild>
-                <Link href={`/admin/proveedores?page=${page - 1}${params.status ? `&status=${params.status}` : ''}${params.category ? `&category=${params.category}` : ''}`}>
-                  ← Anterior
-                </Link>
-              </Button>
-            )}
-            {page < totalPages && (
-              <Button variant="outline" size="sm" asChild>
-                <Link href={`/admin/proveedores?page=${page + 1}${params.status ? `&status=${params.status}` : ''}${params.category ? `&category=${params.category}` : ''}`}>
-                  Siguiente →
-                </Link>
-              </Button>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
-
-function StatusBadge({ status }: { status: string }) {
-  const style = STATUS_STYLES[status as ProviderStatus] ?? 'bg-white/10 text-white/60'
-  return (
-    <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${style}`}>
-      {STATUS_LABELS[status as ProviderStatus] ?? status}
-    </span>
-  )
+      </Card>
+      {toast && <Toast>{toast}</Toast>}
+    </>
+  );
 }

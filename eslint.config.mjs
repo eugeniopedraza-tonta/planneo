@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Scripts de skills locales de Claude, no son parte de la app.
+    ".claude/**",
   ]),
 ]);
 

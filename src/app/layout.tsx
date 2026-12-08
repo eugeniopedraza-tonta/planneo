@@ -1,47 +1,26 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
-import { Toaster } from "@/components/ui/sonner";
-import GoogleAnalytics from "@/components/analytics/google-analytics";
-import { DEFAULT_OG_IMAGE, SITE_NAME } from "@/lib/seo";
-import { SITE_URL } from "@/lib/site-url";
+import { HtmlLang } from "@/components/site-chrome";
 
-const DEFAULT_TITLE = "Planneo — Proveedores para eventos en Monterrey";
-const DEFAULT_DESCRIPTION =
-  "Encuentra fotógrafos, DJ, salones, catering y más para tu boda, XV años o evento corporativo en Monterrey.";
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
-  title: {
-    default: DEFAULT_TITLE,
-    template: "%s | Planneo",
-  },
-  description: DEFAULT_DESCRIPTION,
-  metadataBase: new URL(SITE_URL),
-  // Respaldo para rutas sin metadata propia; las públicas usan pageMetadata().
-  openGraph: {
-    title: DEFAULT_TITLE,
-    description: DEFAULT_DESCRIPTION,
-    siteName: SITE_NAME,
-    locale: "es_MX",
-    type: "website",
-    images: [DEFAULT_OG_IMAGE],
-  },
-  twitter: {
-    card: "summary_large_image",
-    images: [DEFAULT_OG_IMAGE.url],
-  },
+  title: { default: "Planneo — Proveedores para eventos en Monterrey", template: "%s | Planneo" },
+  description: "Encuentra salones, banquete, DJ, fotógrafos y más para tu boda, XV años o evento corporativo en Monterrey. Compara y escribe directo por WhatsApp.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = {
+  themeColor: "#FAF7F1",
+  colorScheme: "light",
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es" className="h-full antialiased">
-      <body className="min-h-full flex flex-col">
+    <html lang="es" className={inter.variable}>
+      <body className="min-h-svh flex flex-col">
+        <HtmlLang />
         {children}
-        <Toaster richColors />
-        <GoogleAnalytics />
       </body>
     </html>
   );

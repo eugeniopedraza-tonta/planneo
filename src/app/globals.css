@@ -1,288 +1,282 @@
-/* Solo escanear código de la app: los .md de docs/skills (.claude, .agents, design-system…) generaban
-   utilidades basura (text-[22px], radios sueltos) que rompían la escala de tokens. */
 @import "tailwindcss" source(none);
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
 @source "../";
-@source "../../content";
 
-@custom-variant dark (&:is(.dark *));
+/* Sistema visual Planneo — crema, cian y una nota de naranja (dic 2026).
+   Reglas que no se rompen:
+   1. El cian nunca lleva texto blanco: es relleno con --tinta encima. Botón con texto blanco = --cian-profundo.
+   2. Un solo elemento naranja por pantalla.
+   3. El verde solo significa WhatsApp.
+   4. --cian y --naranja solo como background; para texto, las versiones profundas.
+   Sin tema oscuro: el catálogo va sobre crema porque la foto del proveedor es el producto. */
+:root {
+  --crema: #FAF7F1;
+  --crema-hundido: #F2EDE4;
+  --superficie: #FFFFFF;
+  --tinta: #13212B;
+  --tinta-suave: #55646F;
+  --cian: #15C2DB;
+  --cian-profundo: #0B6E7F;
+  --cian-tinte: #E3F6FA;
+  --naranja: #F08A24;
+  --naranja-fuerte: #C2410C;
+  --naranja-tinte: #FDEEDC;
+  --borde-input: #7E858C;
+  --borde-card: #E6E0D6;
+  --whatsapp: #25D366;
+  --whatsapp-tinta: #0B141A;
+  --peligro: #B42318;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 24px;
+  --radius-full: 999px;
+  --sombra-card: 0 1px 2px rgba(19, 33, 43, 0.05), 0 12px 32px -18px rgba(19, 33, 43, 0.25);
+}
 
 @theme inline {
-  /* Paleta Planneo — morado de marca + mint (dinero/disponibilidad) + oro (destacado/rating) */
-  /* Regla de contraste (PLA-25): los morados oscuros (600/700, primary, #7B2CBF, #4A148C, #5E17EB)
-     son SOLO relleno (bg) — blanco sobre #7B2CBF = 7.11:1. Como texto/ícono sobre el fondo oscuro
-     #0E0B1A fallan AA (#7B2CBF = 2.73:1). Para texto, íconos y links sobre oscuro usa
-     planneo-300 / --purple-electric (#C77DFF = 7.22:1). Sobre fondos claros sí pueden ser texto. */
-  --color-planneo-950: #0E0B1A; /* fondo */
-  --color-planneo-900: #15101F; /* superficie */
-  --color-planneo-850: #1B1428; /* superficie elevada */
-  --color-planneo-700: #4A148C; /* morado profundo */
-  --color-planneo-600: #7B2CBF; /* primario (CTA) */
-  --color-planneo-500: #8E44D6; /* primario hover (aclara en tema oscuro) */
-  --color-planneo-300: #C77DFF; /* morado eléctrico (acentos, links) */
-  --color-planneo-ink: #F5F0FF; /* texto principal */
-  --color-planneo-mint: #06D6A0; /* éxito, precios, disponibilidad */
-  --color-planneo-gold: #FFC727; /* destacado, ratings */
-  --color-planneo-primary: #7B2CBF;
-  --color-planneo-accent: #C77DFF;
-  /* WhatsApp: verde oficial con texto oscuro; nunca blanco sobre verde (contraste) */
+  --color-crema: var(--crema);
+  --color-crema-hundido: var(--crema-hundido);
+  --color-superficie: var(--superficie);
+  --color-tinta: var(--tinta);
+  --color-tinta-suave: var(--tinta-suave);
+  --color-cian: var(--cian);
+  --color-cian-profundo: var(--cian-profundo);
+  --color-cian-tinte: var(--cian-tinte);
+  --color-naranja: var(--naranja);
+  --color-naranja-fuerte: var(--naranja-fuerte);
+  --color-naranja-tinte: var(--naranja-tinte);
+  --color-borde-input: var(--borde-input);
+  --color-borde-card: var(--borde-card);
   --color-whatsapp: var(--whatsapp);
-  --color-whatsapp-hover: #1EBE5A;
-  --color-whatsapp-ink: var(--whatsapp-ink);
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
-  /* Escala tipográfica (PLA-27): 7 tamaños, nada por debajo de 12px. No uses text-[Npx] ni text-4xl+. */
-  --text-*: initial; /* sin text-4xl…9xl: el tope es text-3xl */
-  --text-xs: 0.75rem; /* 12 */
-  --text-xs--line-height: 1rem;
-  --text-sm: 0.875rem; /* 14 */
-  --text-sm--line-height: 1.25rem;
-  --text-base: 1rem; /* 16 */
-  --text-base--line-height: 1.5rem;
-  --text-lg: 1.25rem; /* 20 */
-  --text-lg--line-height: 1.75rem;
-  --text-xl: 1.5rem; /* 24 */
-  --text-xl--line-height: 2rem;
-  --text-2xl: 2rem; /* 32 */
-  --text-2xl--line-height: 2.5rem;
-  --text-3xl: 2.75rem; /* 44 */
-  --text-3xl--line-height: 3.25rem;
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
+  --color-whatsapp-tinta: var(--whatsapp-tinta);
+  --color-peligro: var(--peligro);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  /* Escala: 12 / 14 / 16 / 20 / 24 / 32 / 44 (+ 56 solo para el H1 del home) */
+  --text-xs: 12px;
+  --text-xs--line-height: 1.4;
+  --text-sm: 14px;
+  --text-sm--line-height: 1.5;
+  --text-base: 16px;
+  --text-base--line-height: 1.55;
+  --text-lg: 20px;
+  --text-lg--line-height: 1.3;
+  --text-xl: 24px;
+  --text-xl--line-height: 1.25;
+  --text-2xl: 32px;
+  --text-2xl--line-height: 1.15;
+  --text-3xl: 44px;
+  --text-3xl--line-height: 1.1;
+  --text-display: 56px;
+  --text-display--line-height: 1.04;
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --shadow-card: var(--sombra-card);
 }
 
-/* Radios (PLA-28): solo 4 tokens. Bloque no-inline para que existan como variables CSS. */
-@theme {
-  --radius-*: initial; /* sin rounded-xl/2xl/3xl… ni rounded-[Npx] */
-  --radius-sm: 8px; /* inputs chicos, chips, etiquetas */
-  --radius-md: 14px; /* botones, campos, selects */
-  --radius-lg: 24px; /* tarjetas, contenedores, modales */
-  --radius-full: 9999px; /* pills, chips de categoría, badges, círculos */
+html {
+  background: var(--crema);
 }
 
-:root {
-  --purple-primary: #7B2CBF;
-  --purple-dark: #4A148C;
-  --purple-electric: #C77DFF; /* texto/íconos/links morados sobre oscuro (7.22:1 sobre #0E0B1A) */
-  --green-accent: #06D6A0;
-  --whatsapp: #25D366;
-  --whatsapp-ink: #0B141A;
-  --star: #FFC727;
-  --v4-bg: #0E0B1A;
-  --v4-surface: rgba(245, 240, 255, 0.04);
-  --v4-surface-solid: #15101F;
-  --v4-ink: #F5F0FF;
-  --v4-muted: rgba(245, 240, 255, 0.6);
-  --v4-line: rgba(245, 240, 255, 0.1);
-  --v4-glass: rgba(14, 11, 26, 0.6);
-  --v4-brand-gradient: linear-gradient(120deg, #4A148C 0%, #7B2CBF 50%, #C77DFF 100%);
-  --background: oklch(0.145 0.04 295);
-  --foreground: oklch(0.97 0.02 295);
-  --card: #15101F;
-  --card-foreground: #F5F0FF;
-  --popover: #1B1428;
-  --popover-foreground: #F5F0FF;
-  /* Solo relleno: nunca text-primary sobre fondo oscuro (2.73:1). Texto/links → --purple-electric. */
-  --primary: #7B2CBF;
-  --primary-foreground: #FFFFFF;
-  --secondary: rgba(245, 240, 255, 0.08);
-  --secondary-foreground: #F5F0FF;
-  --muted: rgba(245, 240, 255, 0.06);
-  --muted-foreground: rgba(245, 240, 255, 0.55);
-  --accent: rgba(199, 125, 255, 0.15);
-  --accent-foreground: #F5F0FF;
-  --destructive: #F87171;
-  --border: rgba(245, 240, 255, 0.12);
-  /* Borde de controles de formulario (WCAG 1.4.11, PLA-26): 40% de #F5F0FF = 3.53:1 sobre #0E0B1A.
-     Los bordes decorativos de tarjetas siguen en --border (12%). Relleno de campos: bg-input/10 (≈4%). */
-  --border-input: rgba(245, 240, 255, 0.4);
-  --input: var(--border-input);
-  --ring: #C77DFF;
-  --chart-1: #7B2CBF;
-  --chart-2: #C77DFF;
-  --chart-3: #06D6A0;
-  --chart-4: #FFC727;
-  --chart-5: #F472B6;
-  --radius: var(--radius-md); /* alias para libs (sonner) */
-  --sidebar: #15101F;
-  --sidebar-foreground: #F5F0FF;
-  --sidebar-primary: #7B2CBF;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: rgba(245, 240, 255, 0.08);
-  --sidebar-accent-foreground: #F5F0FF;
-  --sidebar-border: rgba(245, 240, 255, 0.1);
-  --sidebar-ring: #C77DFF;
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
-}
-
+/* Estilos base dentro de la capa base para que las utilidades de Tailwind siempre ganen. */
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
   body {
-    @apply bg-background text-foreground;
-    font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--crema);
+    color: var(--tinta);
+    font-family: var(--font-sans);
+    letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
   }
-  html {
-    @apply font-sans;
-    scroll-behavior: smooth;
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--cian-profundo);
+    outline-offset: 2px;
+  }
+
+  input, select, textarea, button {
+    font: inherit;
+    letter-spacing: inherit;
   }
 }
 
-@layer utilities {
-  .v4-display {
-    font-family: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
-    letter-spacing: -0.035em;
+/* ---------- Globo de fotos del hero ---------- */
+.globe-stage {
+  position: relative;
+  width: 100%;
+  height: calc(100svh - 76px - 120px);
+  min-height: 520px;
+  max-height: 820px;
+  isolation: isolate;
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+  display: grid;
+  place-items: center;
+  overflow: visible;
+}
+.globe-stage[data-dragging] {
+  cursor: grabbing;
+}
+.globe-center {
+  position: absolute;
+  inset: 0;
+  z-index: 900;
+  margin: auto;
+  width: min(92vw, 60rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+.globe-center > * {
+  pointer-events: auto;
+}
+.globe-center::before {
+  content: "";
+  position: absolute;
+  inset: 24% 6%;
+  background: radial-gradient(closest-side, rgba(250, 247, 241, 0.9), rgba(250, 247, 241, 0.6) 55%, rgba(250, 247, 241, 0));
+  z-index: -1;
+  pointer-events: none;
+}
+.globe-sphere {
+  position: absolute;
+  inset: 0;
+  perspective: 1100px;
+  pointer-events: none;
+}
+.globe-photo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(8rem, 13vw, 12rem);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 28px;
+  cursor: pointer;
+  appearance: none;
+  touch-action: pan-y pinch-zoom;
+  -webkit-tap-highlight-color: transparent;
+  will-change: transform, opacity;
+}
+.globe-photo-inner {
+  display: block;
+  width: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+  background: var(--crema-hundido);
+  box-shadow: 0 18px 40px -24px rgba(19, 33, 43, 0.45);
+  transform: translate(-50%, -50%);
+}
+.globe-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}
+.globe-photo:focus-visible .globe-photo-inner {
+  outline: 3px solid var(--cian-profundo);
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .globe-stage {
+    height: calc(100svh - 62px - 40px);
+    min-height: 560px;
   }
-
-  .v4-mono {
-    font-family: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
-    text-transform: uppercase;
-    letter-spacing: 0.16em;
+  .globe-photo {
+    width: clamp(6rem, 30vw, 8.5rem);
+    border-radius: 20px;
   }
-
-  .v4-serif {
-    font-family: "Fraunces", Georgia, serif;
-    font-style: italic;
-  }
-
-  .v4-shimmer-text {
-    background: var(--v4-brand-gradient);
-    background-size: 200% auto;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    animation: v4-shimmer 4s linear infinite;
-  }
-
-  .v4-glass {
-    background: var(--v4-glass);
-    border: 1px solid var(--v4-line);
-    backdrop-filter: blur(22px);
-  }
-
-  .v4-cta-glow {
-    position: relative;
-    isolation: isolate;
-  }
-
-  .v4-cta-glow::before {
+  .globe-center::before {
     content: "";
     position: absolute;
-    inset: -2px;
+    inset: 22% -4%;
+    background: radial-gradient(closest-side, rgba(250, 247, 241, 0.92), rgba(250, 247, 241, 0));
     z-index: -1;
-    border-radius: inherit;
-    background: linear-gradient(120deg, #4A148C, #7B2CBF, #C77DFF, #7B2CBF);
-    background-size: 250% 250%;
-    opacity: 0.75;
-    filter: blur(12px);
-    animation: v4-shimmer 4s linear infinite;
   }
 }
 
-@keyframes v4-morph {
-  0% { opacity: 0; transform: translateY(28px) scale(0.96); filter: blur(8px); }
-  18% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
-  82% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
-  100% { opacity: 0; transform: translateY(-28px) scale(1.04); filter: blur(8px); }
-}
-
-@keyframes v4-rise {
-  0% { opacity: 0; transform: translateY(24px); }
-  100% { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes v4-blob {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  33% { transform: translate(40px, -30px) scale(1.08); }
-  66% { transform: translate(-30px, 40px) scale(0.96); }
-}
-
-@keyframes v4-pulse {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.1); opacity: 0.7; }
-}
-
-@keyframes v4-shimmer {
-  0% { background-position: -200% center; }
-  100% { background-position: 200% center; }
-}
-
-@keyframes v4-marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+.lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(250, 247, 241, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  transition: opacity 220ms cubic-bezier(0.165, 0.84, 0.44, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
   }
+}
+
+/* ---------- Explorador del catálogo ---------- */
+/* Línea de progreso de la fila activa: se llena de izquierda a derecha al seleccionar. */
+.ex-fill {
+  transform-origin: left center;
+  animation: ex-fill 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes ex-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+/* Panel del servicio: entra con un fundido corto al cambiar de fila. */
+.ex-panel {
+  animation: ex-panel 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ex-panel img {
+  animation: ex-panel-img 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes ex-panel {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ex-panel-img {
+  from { opacity: 0; transform: translate(14px, 14px); }
+  to { opacity: 1; transform: none; }
+}
+.ex-pop {
+  animation: ex-pop 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes ex-pop {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ex-fill, .ex-panel, .ex-panel img, .ex-pop { animation-duration: 1ms; }
+}
+
+/* Foto de las pantallas de acceso: fundido suave al cambiar de paso. */
+.auth-photo {
+  animation: auth-photo 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes auth-photo {
+  from { opacity: 0; transform: scale(1.03); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-photo { animation-duration: 1ms; }
 }
