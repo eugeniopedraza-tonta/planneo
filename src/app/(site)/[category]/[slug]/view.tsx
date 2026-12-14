@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { EVENT_TYPES, PRICE_LABEL, getCategory } from "@/lib/data/catalog";
 import { dayStatus, ratingOf, type Provider, type Review } from "@/lib/data/providers";
 import { formatDate, useT } from "@/lib/i18n";
-import { cn, toISO, useProvider, useProviders, waLink } from "@/lib/hooks";
+import { cn, toISO, useProvider, useProviders } from "@/lib/hooks";
 import { addReview, recordClick, useStore } from "@/lib/store";
 import { AudioSnippet } from "@/components/audio-snippet";
 import { AvailabilityTag, Breadcrumbs, FavoriteButton, MonthCalendar, ProviderCard } from "@/components/catalog";
@@ -12,7 +12,7 @@ import { Button, Card, Container, Field, Stars, Toast, VerifiedBadge, buttonClas
 import { Calendar, ChevronLeft, ChevronRight, Instagram, Link as LinkIcon, MapPin, Star, Users, WhatsAppGlyph, X } from "@/components/icons";
 
 export function ProfileView({ base }: { base: Provider }) {
-  const { t, l, lang } = useT();
+  const { t, l } = useT();
   const p = useProvider(base.id, base);
   const all = useProviders();
   const cat = getCategory(p.category)!;
@@ -32,10 +32,10 @@ export function ProfileView({ base }: { base: Provider }) {
     return () => clearTimeout(id);
   }, [toast]);
 
-  const message = t("profile.whatsappMsg", { name: p.name }) + (date ? (lang === "es" ? ` Fecha: ${formatDate(lang, date)}.` : ` Date: ${formatDate(lang, date)}.`) : "");
+  // Demo: los números de los proveedores son ficticios, así que el botón no abre WhatsApp (podría escribirle a un desconocido).
   const onWhatsApp = () => {
     recordClick(p.id);
-    setToast(t("profile.clickedNote"));
+    setToast(t("profile.clickedNote", { name: p.name }));
   };
 
   const contactCard = (
@@ -53,17 +53,18 @@ export function ProfileView({ base }: { base: Provider }) {
         <input id="pf-date" type="date" min={toISO(new Date())} value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
         {date && <div className="mt-2"><AvailabilityTag status={statusOf(date)} date={date} /></div>}
       </div>
-      <a href={waLink(p.whatsapp, message)} target="_blank" rel="noopener noreferrer" onClick={onWhatsApp} className={buttonClass("whatsapp", "lg", "w-full mt-5 text-[17px]")}>
+      <button type="button" onClick={onWhatsApp} className={buttonClass("whatsapp", "lg", "w-full mt-5 text-[17px] cursor-pointer")}>
         <WhatsAppGlyph size={21} />
         {t("profile.whatsapp")}
-      </a>
+      </button>
       <p className="mt-3.5 text-[13px] leading-relaxed text-tinta-suave">{t("profile.whatsappNote")}</p>
       <div className="h-px bg-borde-card my-5" />
       <div className="flex flex-col gap-3 text-sm text-tinta-suave">
         <span className="flex gap-2.5 items-start"><MapPin size={18} className="shrink-0 text-tinta" />{p.zone}, Nuevo León</span>
         <span className="flex gap-2.5 items-start"><Calendar size={18} className="shrink-0 text-tinta" />{t("profile.since", { y: p.since })}</span>
         {p.capacity && <span className="flex gap-2.5 items-start"><Users size={18} className="shrink-0 text-tinta" />{t("profile.capacity", { n: p.capacity })}</span>}
-        <a href={`https://instagram.com/${p.instagram}`} target="_blank" rel="noopener noreferrer" className="flex gap-2.5 items-start text-cian-profundo hover:text-tinta"><Instagram size={18} className="shrink-0" />@{p.instagram}</a>
+        {/* Demo: sin enlace, la cuenta podría existir y ser de otro negocio. */}
+        <span className="flex gap-2.5 items-start"><Instagram size={18} className="shrink-0 text-tinta" />@{p.instagram}</span>
       </div>
       <div className="mt-5 flex gap-2">
         <FavoriteButton id={p.id} label className="flex-1" />

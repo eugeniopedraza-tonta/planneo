@@ -299,7 +299,6 @@ export function CatalogExplorer() {
                   <p className="text-base text-tinta-suave">{t("cat.empty")}</p>
                   <div className="mt-5 flex flex-wrap gap-3 justify-center">
                     <Button variant="secondary" onClick={clearAll}>{t("cat.clear")}</Button>
-                    <a href="https://wa.me/528100000000?text=Hola%20Planneo" target="_blank" rel="noopener noreferrer" className={buttonClass("whatsapp", "md")}>{t("cat.emptyCta")}</a>
                   </div>
                 </Card>
               )}

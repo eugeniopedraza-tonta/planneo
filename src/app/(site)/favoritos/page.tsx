@@ -1,13 +1,13 @@
 "use client";
 import NextLink from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { EVENT_TYPES, PRICE_LABEL, getCategory } from "@/lib/data/catalog";
 import { dayStatus, ratingOf } from "@/lib/data/providers";
 import { useT } from "@/lib/i18n";
-import { cn, toISO, useProviders, waLink } from "@/lib/hooks";
+import { cn, toISO, useProviders } from "@/lib/hooks";
 import { recordClick, toggleFavorite, useStore } from "@/lib/store";
 import { AvailabilityTag, Breadcrumbs, ProviderCard } from "@/components/catalog";
-import { ButtonLink, Card, Container, Stars, VerifiedBadge, buttonClass, inputClass } from "@/components/ui";
+import { ButtonLink, Card, Container, Stars, Toast, VerifiedBadge, buttonClass, inputClass } from "@/components/ui";
 import { Heart, WhatsAppGlyph, X } from "@/components/icons";
 
 export default function FavoritesPage() {
@@ -17,6 +17,12 @@ export default function FavoritesPage() {
   const favs = favIds.map((id) => all.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p);
   const [view, setView] = useState<"compare" | "list">("compare");
   const [date, setDate] = useState("");
+  const [toast, setToast] = useState<string | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const id = setTimeout(() => setToast(null), 3200);
+    return () => clearTimeout(id);
+  }, [toast]);
 
   return (
     <section className="pt-9 pb-20">
@@ -97,9 +103,9 @@ export default function FavoritesPage() {
                     <Row label={t("favs.contact")}>
                       {favs.map((p) => (
                         <Cell key={p.id}>
-                          <a href={waLink(p.whatsapp, t("profile.whatsappMsg", { name: p.name }))} target="_blank" rel="noopener noreferrer" onClick={() => recordClick(p.id)} className={buttonClass("whatsapp", "sm", "w-full")}>
+                          <button type="button" onClick={() => { recordClick(p.id); setToast(t("profile.clickedNote", { name: p.name })); }} className={buttonClass("whatsapp", "sm", "w-full cursor-pointer")}>
                             <WhatsAppGlyph size={16} /> WhatsApp
-                          </a>
+                          </button>
                         </Cell>
                       ))}
                     </Row>
@@ -110,6 +116,7 @@ export default function FavoritesPage() {
           </>
         )}
       </Container>
+      {toast && <Toast onClose={() => setToast(null)}>{toast}</Toast>}
     </section>
   );
 }
