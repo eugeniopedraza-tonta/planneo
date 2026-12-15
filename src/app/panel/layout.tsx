@@ -1,5 +1,6 @@
 "use client";
 import NextLink from "next/link";
+import { REVIEWS } from "@/lib/flags";
 import { useT } from "@/lib/i18n";
 import { DashboardShell } from "@/components/dashboard";
 import { Box, Calendar, Chart, Eye, Image as ImageIcon, Music, Pencil, Settings, Star } from "@/components/icons";
@@ -14,7 +15,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
     { href: "/panel/fotos", label: t("panel.photos"), icon: <ImageIcon size={18} /> },
     { href: "/panel/paquetes", label: t("panel.packages"), icon: <Box size={18} /> },
     { href: "/panel/disponibilidad", label: t("panel.availability"), icon: <Calendar size={18} /> },
-    { href: "/panel/resenas", label: t("panel.reviews"), icon: <Star size={18} /> },
+    ...(REVIEWS ? [{ href: "/panel/resenas", label: t("panel.reviews"), icon: <Star size={18} /> }] : []),
     // Solo proveedores de música tienen muestras de audio.
     ...(p.category === "musica" ? [{ href: "/panel/audio", label: t("panel.audio"), icon: <Music size={18} /> }] : []),
     { href: "/panel/configuracion", label: t("cfg.title"), icon: <Settings size={18} /> },

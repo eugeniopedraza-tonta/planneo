@@ -1,7 +1,7 @@
 "use client";
 import NextLink from "next/link";
 import { CATEGORIES, EVENT_TYPES } from "@/lib/data/catalog";
-import { GLOBE_PHOTOS, ratingOf } from "@/lib/data/providers";
+import { FEATURED_IDS, GLOBE_PHOTOS } from "@/lib/data/providers";
 import { useT } from "@/lib/i18n";
 import { cn, useProviders } from "@/lib/hooks";
 import { PhotoGlobe } from "@/components/photo-globe";
@@ -12,10 +12,9 @@ import { ArrowRight } from "@/components/icons";
 export function HomeView() {
   const { t, l } = useT();
   const providers = useProviders();
-  const featured = [...providers]
-    .filter((p) => p.verified)
-    .sort((a, b) => ratingOf(b.reviews).avg * ratingOf(b.reviews).count - ratingOf(a.reviews).avg * ratingOf(a.reviews).count)
-    .slice(0, 4);
+  // Si un destacado está en pausa, lo cubre el siguiente perfil verificado.
+  const picked = FEATURED_IDS.map((id) => providers.find((p) => p.id === id)).filter((p) => !!p);
+  const featured = [...picked, ...providers.filter((p) => p.verified && !FEATURED_IDS.includes(p.id))].slice(0, 4);
   const counts = Object.fromEntries(CATEGORIES.map((c) => [c.slug, providers.filter((p) => p.category === c.slug).length]));
 
   return (

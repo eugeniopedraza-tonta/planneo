@@ -12,6 +12,7 @@ import { CATEGORIES, EVENT_TYPES, PRICE_LABEL, ZONES, getCategory, type Category
 import { getCategoryContent } from "@/content/categories";
 import { dayStatus, ratingOf, type Provider } from "@/lib/data/providers";
 import { formatShortDate, useT } from "@/lib/i18n";
+import { REVIEWS } from "@/lib/flags";
 import { cn, toISO, useProviders } from "@/lib/hooks";
 import { Breadcrumbs, ProviderCard } from "./catalog";
 import { Button, Card, Container, buttonClass, inputClass } from "./ui";
@@ -110,7 +111,7 @@ export function CatalogExplorer() {
   };
 
   const results = useMemo(() => {
-    const score = (p: Provider) => (p.verified ? 2 : 0) + ratingOf(p.reviews).avg / 5 + (date && dayStatus(p.id, date) === "available" ? 3 : 0);
+    const score = (p: Provider) => (p.verified ? 2 : 0) + (REVIEWS ? ratingOf(p.reviews).avg / 5 : 0) + (date && dayStatus(p.id, date) === "available" ? 3 : 0);
     return all.filter((p) => matches(p)).sort((a, b) => {
       if (sort === "rating") return ratingOf(b.reviews).avg - ratingOf(a.reviews).avg;
       if (sort === "priceAsc") return a.tier - b.tier;
@@ -362,7 +363,7 @@ function RefineBar(props: FilterState & { q: string; setQ: (v: string) => void; 
         <div className="hidden lg:block ml-auto">
           <Pill label={sortLabels[sort]} align="right" prefix={t("cat.sort")}>
             {(close) => (
-              <OptionList options={(Object.keys(sortLabels) as SortKey[]).map((k) => ({ value: k, label: sortLabels[k] }))} value={sort} onPick={(v) => { setSort(v as SortKey); close(); }} />
+              <OptionList options={(Object.keys(sortLabels) as SortKey[]).filter((k) => REVIEWS || k !== "rating").map((k) => ({ value: k, label: sortLabels[k] }))} value={sort} onPick={(v) => { setSort(v as SortKey); close(); }} />
             )}
           </Pill>
         </div>
@@ -535,7 +536,7 @@ function FilterSheet(props: FilterState & { count: number; onClose: () => void }
             <label htmlFor="sh-sort" className="block text-[13px] font-semibold text-tinta-suave mb-1.5">{t("cat.sort")}</label>
             <select id="sh-sort" value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className={inputClass}>
               <option value="relevance">{t("cat.sort.relevance")}</option>
-              <option value="rating">{t("cat.sort.rating")}</option>
+              {REVIEWS && <option value="rating">{t("cat.sort.rating")}</option>}
               <option value="priceAsc">{t("cat.sort.priceAsc")}</option>
               <option value="priceDesc">{t("cat.sort.priceDesc")}</option>
             </select>

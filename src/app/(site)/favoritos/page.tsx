@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { EVENT_TYPES, PRICE_LABEL, getCategory } from "@/lib/data/catalog";
 import { dayStatus, ratingOf } from "@/lib/data/providers";
 import { useT } from "@/lib/i18n";
+import { REVIEWS } from "@/lib/flags";
 import { cn, toISO, useProviders } from "@/lib/hooks";
 import { toggleFavorite, useStore } from "@/lib/store";
 import { AvailabilityTag, Breadcrumbs, ProviderCard } from "@/components/catalog";
@@ -84,12 +85,12 @@ export default function FavoritesPage() {
                     <Row label={t("favs.category")}>{favs.map((p) => <Cell key={p.id}>{l(getCategory(p.category)!.short)}{p.verified && <div className="mt-2"><VerifiedBadge small /></div>}</Cell>)}</Row>
                     <Row label={t("favs.zone")}>{favs.map((p) => <Cell key={p.id}>{p.zone}</Cell>)}</Row>
                     <Row label={t("favs.price")}>{favs.map((p) => <Cell key={p.id}><strong className="font-semibold">{l(PRICE_LABEL[p.tier])}</strong></Cell>)}</Row>
-                    <Row label={t("favs.rating")}>
+                    {REVIEWS && <Row label={t("favs.rating")}>
                       {favs.map((p) => {
                         const r = ratingOf(p.reviews);
                         return <Cell key={p.id}>{r.count ? <Stars value={r.avg} size={14} showValue count={r.count} /> : t("card.noReviews")}</Cell>;
                       })}
-                    </Row>
+                    </Row>}
                     {date && <Row label={t("profile.availability")}>{favs.map((p) => <Cell key={p.id}><AvailabilityTag status={dayStatus(p.id, date)} date={date} /></Cell>)}</Row>}
                     <Row label={t("favs.events")}>{favs.map((p) => <Cell key={p.id}>{p.eventTypes.map((e) => l(EVENT_TYPES.find((x) => x.slug === e)!.name)).join(", ")}</Cell>)}</Row>
                     <Row label={t("favs.packages")}>

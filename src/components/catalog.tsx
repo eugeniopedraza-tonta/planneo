@@ -5,6 +5,7 @@ import { useState } from "react";
 import { EVENT_TYPES, PRICE_LABEL, ZONES, getCategory } from "@/lib/data/catalog";
 import { dayStatus, ratingOf, type DayStatus, type Provider } from "@/lib/data/providers";
 import { formatShortDate, monthName, useT } from "@/lib/i18n";
+import { REVIEWS } from "@/lib/flags";
 import { cn, toISO } from "@/lib/hooks";
 import { toggleFavorite, useStore } from "@/lib/store";
 import { Stars, VerifiedBadge, buttonClass } from "./ui";
@@ -74,7 +75,7 @@ export function ProviderCard({ p, date }: { p: Provider; date?: string }) {
         </p>
         <div className="mt-3 flex items-center justify-between gap-2">
           <span className="text-sm font-semibold">{l(PRICE_LABEL[p.tier])}</span>
-          {r.count ? <Stars value={r.avg} size={14} showValue count={r.count} /> : <span className="text-xs text-tinta-suave">{t("card.noReviews")}</span>}
+          {!REVIEWS ? null : r.count ? <Stars value={r.avg} size={14} showValue count={r.count} /> : <span className="text-xs text-tinta-suave">{t("card.noReviews")}</span>}
         </div>
       </div>
     </NextLink>

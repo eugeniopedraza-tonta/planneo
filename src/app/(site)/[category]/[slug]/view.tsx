@@ -3,6 +3,7 @@ import NextLink from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { EVENT_TYPES, PRICE_LABEL, getCategory } from "@/lib/data/catalog";
 import { dayStatus, ratingOf, type Provider, type Review } from "@/lib/data/providers";
+import { REVIEWS } from "@/lib/flags";
 import { DAY_NAMES, formatDate, useT } from "@/lib/i18n";
 import { cn, toISO, useProvider, useProviders } from "@/lib/hooks";
 import { addReview, useStore } from "@/lib/store";
@@ -52,7 +53,7 @@ export function ProfileView({ base }: { base: Provider }) {
     <Card className="p-6 shadow-card">
       <p className="text-sm text-tinta-suave">{t("profile.priceRange")}</p>
       <p className="mt-1 text-[26px] font-bold tracking-[-0.02em]">{l(PRICE_LABEL[p.tier])}</p>
-      {r.count > 0 && (
+      {REVIEWS && r.count > 0 && (
         <a href="#resenas" className="mt-2 inline-flex">
           <Stars value={r.avg} showValue count={r.count} />
         </a>
@@ -216,7 +217,7 @@ export function ProfileView({ base }: { base: Provider }) {
               </>
             )}
 
-            <Reviews provider={p} writing={writing} setWriting={setWriting} onPosted={() => setToast(t("profile.reviewThanks"))} />
+            {REVIEWS && <Reviews provider={p} writing={writing} setWriting={setWriting} onPosted={() => setToast(t("profile.reviewThanks"))} />}
           </div>
 
           <aside className="hidden lg:block flex-[1_1_320px] max-w-[360px] sticky top-[100px]">{contactCard}</aside>

@@ -1,8 +1,10 @@
 "use client";
 import NextLink from "next/link";
 import { ratingOf } from "@/lib/data/providers";
+import { REVIEWS } from "@/lib/flags";
 import { formatDate, useT } from "@/lib/i18n";
 import { pctChange, weekly as weeklyFor } from "@/lib/metrics";
+import { cn } from "@/lib/hooks";
 import { BarChart, PageHead, StatCard } from "@/components/dashboard";
 import { Card, Stars } from "@/components/ui";
 import { ArrowRight, Check } from "@/components/icons";
@@ -16,15 +18,16 @@ export default function PanelHome() {
   const last = weekly[weekly.length - 1];
   const prev = weekly[weekly.length - 2];
   const pendingReplies = p.reviews.filter((rv) => !rv.reply).length;
-  const completeness = Math.min(100, 60 + p.photos.length * 5 + (pendingReplies ? 0 : 10));
+  const hasFaqs = !!p.faqs?.length;
+  const completeness = Math.min(100, 55 + Math.min(p.photos.length, 8) * 4 + (hasFaqs ? 13 : 0));
 
   return (
     <>
       <PageHead title={t("panel.hello", { name: p.name })} lead={t("panel.helloLead")} />
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className={cn("grid grid-cols-2 gap-4", REVIEWS ? "xl:grid-cols-4" : "xl:grid-cols-3")}>
         <StatCard label={t("panel.views")} value={last.views} note={t("panel.last7")} delta={pctChange(last.views, prev.views)} />
         <StatCard label={t("panel.clicks")} value={last.clicks} note={t("panel.last7")} delta={pctChange(last.clicks, prev.clicks)} />
-        <StatCard label={t("panel.rating")} value={r.avg.toFixed(1)} note={t("card.reviews", { n: r.count })} />
+        {REVIEWS && <StatCard label={t("panel.rating")} value={r.avg.toFixed(1)} note={t("card.reviews", { n: r.count })} />}
         <StatCard label={t("panel.favorites")} value={38} note={lang === "es" ? "en los últimos 30 días" : "in the last 30 days"} />
       </div>
 
@@ -43,7 +46,8 @@ export default function PanelHome() {
             {[
               { href: "/panel/fotos", label: t("panel.todo1"), done: p.photos.length >= 8 },
               { href: "/panel/disponibilidad", label: t("panel.todo2"), done: false },
-              { href: "/panel/resenas", label: t("panel.todo3"), done: pendingReplies === 0 },
+              ...(REVIEWS ? [{ href: "/panel/resenas", label: t("panel.todo3"), done: pendingReplies === 0 }] : []),
+              { href: "/panel/perfil#faqs", label: t("panel.todo4"), done: hasFaqs },
             ].map((x) => (
               <li key={x.href}>
                 <NextLink href={x.href} className="flex items-center gap-3 min-h-11 text-[15px] text-tinta hover:text-cian-profundo">
@@ -57,7 +61,19 @@ export default function PanelHome() {
         </Card>
       </div>
 
-      <Card className="mt-6 p-6">
+      {!REVIEWS && (
+        <Card className="mt-6 p-6">
+          <h2 className="text-lg font-semibold">{t("profile.testimonials")}</h2>
+          <p className="mt-1 text-sm text-tinta-suave">{t("panel.testimonialsLead")}</p>
+          {p.testimonials.map((tm, i) => (
+            <figure key={i} className="border-t border-borde-card mt-4 pt-4">
+              <blockquote className="text-[15px] leading-relaxed" lang="es">“{tm.quote}”</blockquote>
+              <figcaption className="mt-1.5 text-[13px] text-tinta-suave">{tm.author} · {l(tm.event)}</figcaption>
+            </figure>
+          ))}
+        </Card>
+      )}
+      {REVIEWS && <Card className="mt-6 p-6">
         <div className="flex items-center justify-between gap-4 mb-2">
           <h2 className="text-lg font-semibold">{t("panel.latestReviews")}</h2>
           <NextLink href="/panel/resenas" className="text-sm font-semibold text-cian-profundo hover:text-tinta min-h-11 inline-flex items-center">{t("panel.reviews")}</NextLink>
@@ -72,7 +88,7 @@ export default function PanelHome() {
             <p className="mt-1.5 text-sm text-tinta-suave line-clamp-2" lang="es">{rv.text}</p>
           </div>
         ))}
-      </Card>
+      </Card>}
     </>
   );
 }

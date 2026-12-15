@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
+import { REVIEWS } from "@/lib/flags";
 import { cn } from "@/lib/hooks";
 import { ButtonLink, Container, NotePill, Stars } from "@/components/ui";
 import { Chart, ChevronDown, Shield, WhatsAppGlyph } from "@/components/icons";
@@ -39,7 +40,7 @@ export default function ForProvidersPage() {
               <div className="p-5">
                 <p className="text-lg font-semibold">Salón Los Encinos</p>
                 <p className="text-sm text-tinta-suave">San Pedro · $$ · Intermedio</p>
-                <div className="mt-2"><Stars value={4.8} size={14} showValue count={6} /></div>
+                {REVIEWS && <div className="mt-2"><Stars value={4.7} size={14} showValue count={6} /></div>}
               </div>
             </div>
             <div className="absolute top-6 -right-3 sm:-right-8 bg-superficie border border-borde-card rounded-[20px] p-4 shadow-card w-[220px]">

@@ -469,6 +469,9 @@ const AUDIO_SEED: Record<string, AudioClip[]> = {
   p10: [{ id: "p10-a1", src: "/audio/cumbia.m4a", title: s("Bloque de cumbia", "Cumbia set") }],
 };
 
+/** Destacados del inicio, elegidos a mano por Planneo (no por calificación). */
+export const FEATURED_IDS = ["p01", "p08", "p11", "p05"];
+
 export const PROVIDERS: Provider[] = SEEDS.map(({ reviewCount = 3, testimonialCount = 0, ...p }, idx) => {
   const reviews = Array.from({ length: reviewCount }, (_, i) => {
     const base = REVIEW_BANK[(idx * 3 + i) % REVIEW_BANK.length];
