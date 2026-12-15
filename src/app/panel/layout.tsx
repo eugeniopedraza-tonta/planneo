@@ -2,7 +2,7 @@
 import NextLink from "next/link";
 import { useT } from "@/lib/i18n";
 import { DashboardShell } from "@/components/dashboard";
-import { Box, Calendar, Chart, Eye, Image as ImageIcon, Music, Pencil, Star } from "@/components/icons";
+import { Box, Calendar, Chart, Eye, Image as ImageIcon, Music, Pencil, Settings, Star } from "@/components/icons";
 import { useDemoProvider } from "./use-demo-provider";
 
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
@@ -17,6 +17,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
     { href: "/panel/resenas", label: t("panel.reviews"), icon: <Star size={18} /> },
     // Solo proveedores de música tienen muestras de audio.
     ...(p.category === "musica" ? [{ href: "/panel/audio", label: t("panel.audio"), icon: <Music size={18} /> }] : []),
+    { href: "/panel/configuracion", label: t("cfg.title"), icon: <Settings size={18} /> },
   ];
   return (
     <DashboardShell

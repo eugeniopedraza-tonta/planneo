@@ -1,5 +1,5 @@
 "use client";
-import { useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { clsx, type ClassValue } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 import { PROVIDERS, type Provider, type Review } from "./data/providers";
@@ -14,7 +14,21 @@ export function mergeProvider(p: Provider, s: Pick<State, "overrides" | "extraRe
   return {
     ...p,
     name: o.name ?? p.name,
-    description: o.description ? { ...p.description, [s.lang]: o.description } : p.description,
+    description: !o.description ? p.description : typeof o.description === "string" ? { ...p.description, [s.lang]: o.description } : o.description,
+    sub: o.sub ?? p.sub,
+    since: o.since ?? p.since,
+    eventTypes: o.eventTypes ?? p.eventTypes,
+    services: o.services ?? p.services,
+    zones: o.zones ?? p.zones,
+    address: o.address ?? p.address,
+    capacity: o.capacity === undefined ? p.capacity : (o.capacity ?? undefined),
+    facebook: o.facebook ?? p.facebook,
+    tiktok: o.tiktok ?? p.tiktok,
+    website: o.website ?? p.website,
+    faqs: o.faqs ?? p.faqs,
+    waMessage: o.waMessage ?? p.waMessage,
+    hours: o.hours ?? p.hours,
+    responseTime: o.responseTime ?? p.responseTime,
     whatsapp: o.whatsapp ?? p.whatsapp,
     instagram: o.instagram ?? p.instagram,
     zone: (o.zone as Zone) ?? p.zone,
@@ -55,6 +69,31 @@ export const cn = (...c: ClassValue[]) => twMerge(clsx(c));
 
 export function waLink(phone: string, text: string) {
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+}
+
+/** Los 10 dígitos de un celular mexicano, sin lada de país (52 o el antiguo 521). */
+export function phoneDigits(raw: string) {
+  const d = raw.replace(/\D/g, "");
+  if (d.length === 13 && d.startsWith("521")) return d.slice(3);
+  if (d.length === 12 && d.startsWith("52")) return d.slice(2);
+  return d;
+}
+
+/** 8112345601 → 81 1234 5601 */
+export function formatPhone(raw: string) {
+  const d = phoneDigits(raw);
+  return d.length === 10 ? `${d.slice(0, 2)} ${d.slice(2, 6)} ${d.slice(6)}` : raw;
+}
+
+/** Aviso breve que se quita solo. */
+export function useFlash(ms = 3200) {
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    if (!msg) return;
+    const id = setTimeout(() => setMsg(null), ms);
+    return () => clearTimeout(id);
+  }, [msg, ms]);
+  return [msg, useCallback((m: string | null) => setMsg(m), [])] as const;
 }
 
 export function toISO(d: Date) {

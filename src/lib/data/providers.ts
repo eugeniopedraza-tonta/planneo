@@ -7,6 +7,11 @@ export type Testimonial = { quote: string; author: string; event: L };
 /** Muestra de audio (solo proveedores de música). `src` puede ser un archivo en /public/audio o un data/object URL subido en la demo. */
 export type AudioClip = { id: string; src: string; title: L };
 
+export type Faq = { q: L; a: L };
+/** Días de atención (0 = lunes … 6 = domingo) y horario en formato HH:00. */
+export type ServiceHours = { days: number[]; from: string; to: string };
+export type ResponseTime = "1h" | "3h" | "sameDay" | "24h";
+
 export type Provider = {
   id: string;
   slug: string;
@@ -29,6 +34,16 @@ export type Provider = {
   reviews: Review[];
   testimonials: Testimonial[];
   audio?: AudioClip[];
+  /** Otras zonas donde da servicio, además de la principal. */
+  zones?: Zone[];
+  address?: string;
+  facebook?: string;
+  tiktok?: string;
+  website?: string;
+  faqs?: Faq[];
+  waMessage?: string;
+  hours?: ServiceHours;
+  responseTime?: ResponseTime;
 };
 
 const ph = (...names: string[]) => names.map((n) => `/photos/${n}.jpg`);

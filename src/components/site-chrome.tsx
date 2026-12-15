@@ -64,7 +64,7 @@ export function Header() {
     <header className="sticky top-0 z-[900] border-b border-borde-card bg-crema/95 backdrop-blur">
       <Container className="h-[62px] md:h-[76px] flex items-center gap-6 lg:gap-10">
         <Logo />
-        <nav className="hidden md:flex gap-7 text-[15px] font-medium" aria-label="Principal">
+        <nav className="hidden lg:flex gap-7 text-[15px] font-medium" aria-label="Principal">
           {nav.map((n) => (
             <NextLink key={n.href} href={n.href} className={cn("py-2.5 border-b-2 transition-colors", isActive(n.href) ? "text-tinta border-cian" : "text-tinta-suave border-transparent hover:text-tinta")}>
               {n.label}
@@ -72,7 +72,7 @@ export function Header() {
           ))}
         </nav>
         <div className="grow" />
-        <div className="hidden md:flex items-center gap-2">
+        <div className="hidden lg:flex items-center gap-2">
           <LangToggle />
           <NextLink href="/favoritos" className="relative inline-flex items-center justify-center size-11 rounded-full text-tinta-suave hover:text-tinta hover:bg-crema-hundido" aria-label={t("nav.favorites")}>
             <Heart size={20} />
@@ -101,7 +101,7 @@ export function Header() {
             </>
           )}
         </div>
-        <div className="md:hidden flex items-center gap-1">
+        <div className="lg:hidden flex items-center gap-1">
           <NextLink href="/favoritos" className="relative inline-flex items-center justify-center size-11 text-tinta" aria-label={t("nav.favorites")}>
             <Heart size={22} />
             {favCount > 0 && <span className="absolute top-1 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-cian text-tinta text-xs font-bold grid place-items-center">{favCount}</span>}
@@ -112,7 +112,7 @@ export function Header() {
         </div>
       </Container>
       {open && (
-        <div className="md:hidden border-t border-borde-card bg-crema">
+        <div className="lg:hidden border-t border-borde-card bg-crema">
           <Container className="py-4 flex flex-col gap-1">
             {nav.map((n) => (
               <NextLink key={n.href} href={n.href} className="py-3 text-base font-medium text-tinta">

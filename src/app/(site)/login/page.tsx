@@ -1,127 +1,181 @@
 "use client";
+import NextLink from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n";
-import { cn } from "@/lib/hooks";
-import { login, type Role } from "@/lib/store";
+import { DEMO_ACCESS, DEMO_CODE, demoAccounts } from "@/lib/demo";
+import { login, useStore } from "@/lib/store";
 import { Button, Card, Field, inputClass } from "@/components/ui";
 import { AuthShell } from "@/components/auth-shell";
+import { CodeInput } from "@/components/code-input";
+import { ArrowRight } from "@/components/icons";
+
+const RESEND_SECONDS = 30;
 
 export default function LoginPage() {
   const { t } = useT();
   const router = useRouter();
+  const accountEmails = useStore((s) => s.accounts);
+  const registered = useStore((s) => s.registered);
+  const accounts = DEMO_ACCESS ? demoAccounts({ accounts: accountEmails, registered }) : [];
+
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
-  const [code, setCode] = useState(["", "", "", "", "", ""]);
-  const [role, setRole] = useState<Role>("provider");
-  const [error, setError] = useState("");
-  const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<"" | "email" | "account" | "short" | "wrong">("");
+  const [closed, setClosed] = useState(false);
+  const [wait, setWait] = useState(0);
+  const [resent, setResent] = useState(false);
 
-  const go = (r: Role, mail: string, providerId?: string) => {
-    login(mail, r, providerId);
-    router.push(r === "admin" ? "/admin" : "/panel");
-  };
+  useEffect(() => {
+    if (wait <= 0) return;
+    const id = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(id);
+  }, [wait]);
+
+  const account = accounts.find((a) => a.email.toLowerCase() === email.trim().toLowerCase());
 
   const sendCode = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!/^\S+@\S+\.\S+$/.test(email)) return setError(t("reg.invalidEmail"));
-    setError("");
-    setStep("code");
-    setTimeout(() => inputs.current[0]?.focus(), 50);
-  };
-
-  const verify = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (code.join("").length !== 6) return setError(t("login.badCode"));
-    go(role, email);
-  };
-
-  const setDigit = (i: number, v: string) => {
-    const digits = v.replace(/\D/g, "");
-    if (digits.length > 1) {
-      const next = [...code];
-      digits.slice(0, 6 - i).split("").forEach((d, j) => (next[i + j] = d));
-      setCode(next);
-      inputs.current[Math.min(i + digits.length, 5)]?.focus();
-      return;
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("email");
+    // Sin autenticación real no se puede mandar nada: se dice tal cual en vez de simular un envío.
+    if (!DEMO_ACCESS) {
+      setError("");
+      return setClosed(true);
     }
-    const next = [...code];
-    next[i] = digits;
-    setCode(next);
-    if (digits && i < 5) inputs.current[i + 1]?.focus();
+    if (!account) return setError("account");
+    setError("");
+    setCode("");
+    setResent(false);
+    setWait(RESEND_SECONDS);
+    setStep("code");
+  };
+
+  const verify = (value: string) => {
+    if (value.length !== 6) return setError("short");
+    if (value !== DEMO_CODE || !account) return setError("wrong");
+    login(account.email, account.role, account.providerId);
+    router.push(account.role === "admin" ? "/admin" : "/panel");
+  };
+
+  const backToEmail = () => {
+    setStep("email");
+    setCode("");
+    setError("");
   };
 
   return (
     <AuthShell photo="/photos/boda-noche-baile.jpg" title={t("auth.loginPanel")} points={[t("prov.b2.t"), t("auth.pointEdit"), t("prov.b3.t")]}>
-      <div>
-        <Card className="p-7 sm:p-9">
-          {step === "email" ? (
-            <form onSubmit={sendCode} noValidate className="flex flex-col gap-5">
-              <div>
-                <h1 className="text-2xl font-bold tracking-[-0.02em]">{t("login.title")}</h1>
-                <p className="mt-2 text-[15px] text-tinta-suave leading-relaxed">{t("login.lead")}</p>
+      <Card className="p-6 sm:p-9">
+        {step === "email" ? (
+          <form onSubmit={sendCode} noValidate className="flex flex-col gap-5">
+            <div>
+              <h1 className="text-2xl font-bold tracking-[-0.02em]">{t("login.title")}</h1>
+              <p className="mt-2 text-[15px] text-tinta-suave leading-relaxed">{t("login.lead")}</p>
+            </div>
+            <Field label={t("login.email")} htmlFor="lg-email" error={error === "email" ? t("reg.invalidEmail") : error === "account" ? t("login.noAccount") : undefined}>
+              <input
+                id="lg-email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setError("");
+                  setClosed(false);
+                }}
+                className={inputClass}
+                placeholder="tu@negocio.mx"
+              />
+            </Field>
+            {error === "account" && <p className="-mt-3 text-[13px] text-tinta-suave">{t("login.noAccountHint")}</p>}
+            {closed && (
+              <div role="alert" className="rounded-[14px] bg-crema-hundido p-4">
+                <p className="text-[15px] font-semibold">{t("login.closedTitle")}</p>
+                <p className="mt-1 text-sm text-tinta-suave">{t("login.closedText")}</p>
               </div>
-              <Field label={t("login.email")} htmlFor="lg-email" error={error}>
-                <input id="lg-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} placeholder="tu@negocio.mx" />
-              </Field>
-              <Button type="submit" size="lg">{t("login.sendCode")}</Button>
-            </form>
-          ) : (
-            <form onSubmit={verify} noValidate className="flex flex-col gap-5">
-              <div>
-                <h1 className="text-2xl font-bold tracking-[-0.02em]">{t("login.codeTitle")}</h1>
-                <p className="mt-2 text-[15px] text-tinta-suave leading-relaxed">{t("login.codeLead", { email })}</p>
-                <p className="mt-2 text-[13px] font-semibold text-cian-profundo">{t("login.demoHint")}</p>
-              </div>
-              <fieldset>
-                <legend className="block text-[13px] font-semibold text-tinta-suave mb-1.5">{t("login.code")}</legend>
-                <div className="flex gap-2">
-                  {code.map((d, i) => (
-                    <input
-                      key={i}
-                      ref={(el) => {
-                        inputs.current[i] = el;
-                      }}
-                      value={d}
-                      inputMode="numeric"
-                      autoComplete={i === 0 ? "one-time-code" : "off"}
-                      maxLength={6}
-                      aria-label={`${t("login.code")} ${i + 1}`}
-                      onChange={(e) => setDigit(i, e.target.value)}
-                      onKeyDown={(e) => e.key === "Backspace" && !code[i] && i > 0 && inputs.current[i - 1]?.focus()}
-                      className={cn(inputClass, "text-center text-xl font-semibold px-0 h-14")}
-                    />
-                  ))}
-                </div>
-                {error && <p className="mt-1.5 text-xs font-semibold text-peligro">{error}</p>}
-              </fieldset>
-              <fieldset>
-                <legend className="block text-[13px] font-semibold text-tinta-suave mb-2">{t("login.role")}</legend>
-                <div className="flex flex-col gap-2">
-                  {(["provider", "admin"] as Role[]).map((r) => (
-                    <label key={r} className={cn("flex items-center gap-3 min-h-12 px-4 rounded-[14px] border cursor-pointer text-[15px]", role === r ? "border-cian bg-cian-tinte font-semibold" : "border-borde-card bg-superficie")}>
-                      <input type="radio" name="role" checked={role === r} onChange={() => setRole(r)} className="accent-[#0B6E7F]" />
-                      {r === "provider" ? t("login.roleProvider") : t("login.roleAdmin")}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <Button type="submit" size="lg">{t("login.verify")}</Button>
-              <button type="button" onClick={() => { setStep("email"); setCode(["", "", "", "", "", ""]); setError(""); }} className="text-sm font-medium text-tinta-suave hover:text-tinta min-h-11 cursor-pointer">
-                {t("login.resend")}
-              </button>
-            </form>
-          )}
-        </Card>
-        <div className="mt-6 text-center lg:text-left">
-          <p className="text-[13px] font-semibold text-tinta-suave">{t("login.quick")}</p>
-          <div className="mt-3 flex flex-wrap gap-2 justify-center lg:justify-start">
-            <Button variant="secondary" size="sm" onClick={() => go("provider", "hola@salonlosencinos.mx")}>{t("login.roleProvider")}</Button>
-            <Button variant="secondary" size="sm" onClick={() => go("provider", "booking@djnachobeats.mx", "p08")}>{t("login.roleMusician")}</Button>
-            <Button variant="secondary" size="sm" onClick={() => go("admin", "gus@planneo.com.mx")}>{t("login.roleAdmin")}</Button>
+            )}
+            <Button type="submit" size="lg">{t("login.sendCode")}</Button>
+          </form>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              verify(code);
+            }}
+            noValidate
+            className="flex flex-col gap-5"
+          >
+            <div>
+              <h1 className="text-2xl font-bold tracking-[-0.02em]">{t("login.codeTitle")}</h1>
+              <p className="mt-2 text-[15px] text-tinta-suave leading-relaxed break-words">
+                {t("login.codeLead", { email: email.trim() })}{" "}
+                <button type="button" onClick={backToEmail} className="font-semibold text-cian-profundo hover:text-tinta cursor-pointer">{t("login.change")}</button>
+              </p>
+            </div>
+            <CodeInput
+              label={t("login.code")}
+              value={code}
+              onChange={(v) => {
+                setCode(v);
+                setError("");
+              }}
+              onComplete={verify}
+              error={error === "short" ? t("login.badCode") : error === "wrong" ? t("login.wrongCode") : undefined}
+              autoFocus
+            />
+            <Button type="submit" size="lg">{t("login.verify")}</Button>
+            <div className="text-sm text-tinta-suave text-center" aria-live="polite">
+              {wait > 0 ? (
+                <p className="min-h-11 flex items-center justify-center tabular-nums">{resent && `${t("login.resent")} `}{t("login.resendIn", { n: wait })}</p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCode("");
+                    setError("");
+                    setResent(true);
+                    setWait(RESEND_SECONDS);
+                  }}
+                  className="min-h-11 px-3 font-semibold text-cian-profundo hover:text-tinta cursor-pointer"
+                >
+                  {t("login.resendCode")}
+                </button>
+              )}
+              <p className="text-[13px]">{t("login.spam")}</p>
+            </div>
+          </form>
+        )}
+      </Card>
+
+      <p className="mt-6 text-[15px] text-tinta-suave text-center lg:text-left">
+        {t("login.newHere")}{" "}
+        <NextLink href="/registrarme" className="inline-flex items-center gap-1 min-h-11 font-semibold text-cian-profundo hover:text-tinta">
+          {t("login.register")} <ArrowRight size={14} />
+        </NextLink>
+      </p>
+
+      {DEMO_ACCESS && (
+        <div className="mt-4 rounded-[18px] border border-dashed border-borde-input p-4">
+          <p className="text-[13px] font-semibold">{t("login.demoTitle")}</p>
+          <p className="mt-0.5 text-[13px] text-tinta-suave">{t("login.demoCode", { code: DEMO_CODE })}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {accounts.map((a) => (
+              <Button
+                key={a.email + a.label}
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  backToEmail();
+                  setEmail(a.email);
+                }}
+              >
+                {a.label}
+              </Button>
+            ))}
           </div>
         </div>
-      </div>
+      )}
     </AuthShell>
   );
 }

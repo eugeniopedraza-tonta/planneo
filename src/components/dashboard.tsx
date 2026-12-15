@@ -1,12 +1,12 @@
 "use client";
 import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/hooks";
 import { logout, useStore, type Role } from "@/lib/store";
 import { LangToggle, Logo } from "./site-chrome";
-import { ButtonLink, Card, Container } from "./ui";
+import { Button, ButtonLink, Card, Container } from "./ui";
 import { Logout } from "./icons";
 
 const noopSubscribe = () => () => {};
@@ -20,6 +20,14 @@ export function DashboardShell({ role, nav, children, footer }: { role: Role; na
   const session = useStore((s) => s.session);
   // La sesión vive en localStorage: no decidir el acceso hasta estar en el cliente.
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
+
+  // En celular el menú es una fila deslizable: deja a la vista la sección activa.
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = navRef.current;
+    const el = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (nav && el) nav.scrollLeft = el.offsetLeft - nav.offsetLeft - (nav.clientWidth - el.offsetWidth) / 2;
+  }, [pathname, mounted]);
 
   if (!mounted) return <div className="min-h-svh" />;
 
@@ -51,11 +59,12 @@ export function DashboardShell({ role, nav, children, footer }: { role: Role; na
             </button>
           </span>
         </div>
-        <nav className="flex lg:flex-col gap-1 px-3 lg:px-4 pb-3 lg:pb-0 overflow-x-auto [scrollbar-width:none]" aria-label="Panel">
+        <nav ref={navRef} className="flex lg:flex-col gap-1 px-3 lg:px-4 pb-3 lg:pb-0 overflow-x-auto [scrollbar-width:none]" aria-label="Panel">
           {nav.map((n) => (
             <NextLink
               key={n.href}
               href={n.href}
+              aria-current={isActive(n.href) ? "page" : undefined}
               className={cn(
                 "shrink-0 flex items-center gap-3 min-h-11 px-3 rounded-[12px] text-[15px] font-medium transition-colors",
                 isActive(n.href) ? "bg-cian-tinte text-tinta font-semibold" : "text-tinta-suave hover:text-tinta hover:bg-crema-hundido"
@@ -97,6 +106,21 @@ export function PageHead({ title, lead, action }: { title: string; lead?: string
         {lead && <p className="mt-2 text-[15px] text-tinta-suave max-w-[640px]">{lead}</p>}
       </div>
       {action}
+    </div>
+  );
+}
+
+/** Barra de guardado: aparece abajo solo cuando hay cambios. Va dentro del <form>. */
+export function SaveBar({ dirty, onDiscard, error }: { dirty: boolean; onDiscard: () => void; error?: string }) {
+  const { t } = useT();
+  if (!dirty) return null;
+  return (
+    <div className="ex-pop sticky bottom-4 z-30 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[18px] border border-borde-card bg-superficie p-3 pl-5 shadow-card">
+      <p role="status" className={cn("flex-1 min-w-[170px] text-sm font-medium", error ? "text-peligro" : "text-tinta")}>{error ?? t("pf.unsaved")}</p>
+      <div className="flex gap-2">
+        <Button variant="ghost" onClick={onDiscard}>{t("pf.discard")}</Button>
+        <Button type="submit">{t("panel.save")}</Button>
+      </div>
     </div>
   );
 }

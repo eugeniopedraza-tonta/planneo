@@ -95,7 +95,7 @@ export function CatalogExplorer() {
   const matches = (p: Provider, opts: { ignoreCategory?: boolean; ignoreSub?: boolean } = {}) => {
     if (!opts.ignoreCategory && category && p.category !== category) return false;
     if (!opts.ignoreSub && sub && p.sub !== sub) return false;
-    if (zone && p.zone !== zone) return false;
+    if (zone && p.zone !== zone && !p.zones?.includes(zone as never)) return false;
     if (ev && !p.eventTypes.includes(ev as never)) return false;
     if (tiers.length && !tiers.includes(p.tier)) return false;
     if (verified && !p.verified) return false;

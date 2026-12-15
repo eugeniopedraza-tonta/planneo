@@ -3,16 +3,16 @@ import NextLink from "next/link";
 import { useEffect, useState } from "react";
 import { EVENT_TYPES, PRICE_LABEL, getCategory } from "@/lib/data/catalog";
 import { dayStatus, ratingOf, type Provider, type Review } from "@/lib/data/providers";
-import { formatDate, useT } from "@/lib/i18n";
+import { DAY_NAMES, formatDate, useT } from "@/lib/i18n";
 import { cn, toISO, useProvider, useProviders } from "@/lib/hooks";
 import { addReview, recordClick, useStore } from "@/lib/store";
 import { AudioSnippet } from "@/components/audio-snippet";
 import { AvailabilityTag, Breadcrumbs, FavoriteButton, MonthCalendar, ProviderCard } from "@/components/catalog";
 import { Button, Card, Container, Field, Stars, Toast, VerifiedBadge, buttonClass, inputClass } from "@/components/ui";
-import { Calendar, ChevronLeft, ChevronRight, Instagram, Link as LinkIcon, MapPin, Star, Users, WhatsAppGlyph, X } from "@/components/icons";
+import { Calendar, ChevronLeft, ChevronRight, Clock, Globe, Instagram, Link as LinkIcon, MapPin, Star, Users, WhatsAppGlyph, X } from "@/components/icons";
 
 export function ProfileView({ base }: { base: Provider }) {
-  const { t, l } = useT();
+  const { t, l, lang } = useT();
   const p = useProvider(base.id, base);
   const all = useProviders();
   const cat = getCategory(p.category)!;
@@ -20,6 +20,8 @@ export function ProfileView({ base }: { base: Provider }) {
   const r = ratingOf(p.reviews);
   const days = useStore((s) => s.overrides[p.id]?.days);
   const statusOf = (iso: string) => days?.[iso] ?? dayStatus(p.id, iso);
+  const paused = useStore((s) => s.providerStatus[p.id] === "paused");
+  const pausedUntil = useStore((s) => s.pauses[p.id]?.until);
   const [date, setDate] = useState<string>("");
   const [gallery, setGallery] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -53,18 +55,33 @@ export function ProfileView({ base }: { base: Provider }) {
         <input id="pf-date" type="date" min={toISO(new Date())} value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
         {date && <div className="mt-2"><AvailabilityTag status={statusOf(date)} date={date} /></div>}
       </div>
-      <button type="button" onClick={onWhatsApp} className={buttonClass("whatsapp", "lg", "w-full mt-5 text-[17px] cursor-pointer")}>
-        <WhatsAppGlyph size={21} />
-        {t("profile.whatsapp")}
-      </button>
-      <p className="mt-3.5 text-[13px] leading-relaxed text-tinta-suave">{t("profile.whatsappNote")}</p>
+      {paused ? (
+        <div className="mt-5 rounded-[14px] bg-crema-hundido p-4">
+          <p className="text-[15px] font-semibold">{t("profile.pausedTitle")}</p>
+          <p className="mt-1 text-sm text-tinta-suave">{t("profile.pausedText")}{pausedUntil && ` ${t("profile.pausedUntil", { d: formatDate(lang, pausedUntil) })}`}</p>
+        </div>
+      ) : (
+        <>
+          <button type="button" onClick={onWhatsApp} className={buttonClass("whatsapp", "lg", "w-full mt-5 text-[17px] cursor-pointer")}>
+            <WhatsAppGlyph size={21} />
+            {t("profile.whatsapp")}
+          </button>
+          <p className="mt-3.5 text-[13px] leading-relaxed text-tinta-suave">{t("profile.whatsappNote")}</p>
+        </>
+      )}
       <div className="h-px bg-borde-card my-5" />
       <div className="flex flex-col gap-3 text-sm text-tinta-suave">
-        <span className="flex gap-2.5 items-start"><MapPin size={18} className="shrink-0 text-tinta" />{p.zone}, Nuevo León</span>
+        <span className="flex gap-2.5 items-start"><MapPin size={18} className="shrink-0 text-tinta" /><span>{p.address ? `${p.address}, ` : ""}{p.zone}, Nuevo León{!!p.zones?.length && <span className="block text-[13px]">{t("pf.alsoServes", { z: p.zones.join(", ") })}</span>}</span></span>
+        {p.hours && (
+          <span className="flex gap-2.5 items-start"><Clock size={18} className="shrink-0 text-tinta" /><span>{p.hours.days.map((i) => DAY_NAMES[lang][i]).join(", ")} · {p.hours.from}–{p.hours.to}{p.responseTime && <span className="block text-[13px]">{t("profile.replies", { x: t(`cfg.response.${p.responseTime}`).toLowerCase() })}</span>}</span></span>
+        )}
         <span className="flex gap-2.5 items-start"><Calendar size={18} className="shrink-0 text-tinta" />{t("profile.since", { y: p.since })}</span>
         {p.capacity && <span className="flex gap-2.5 items-start"><Users size={18} className="shrink-0 text-tinta" />{t("profile.capacity", { n: p.capacity })}</span>}
         {/* Demo: sin enlace, la cuenta podría existir y ser de otro negocio. */}
-        <span className="flex gap-2.5 items-start"><Instagram size={18} className="shrink-0 text-tinta" />@{p.instagram}</span>
+        {p.instagram && <span className="flex gap-2.5 items-start"><Instagram size={18} className="shrink-0 text-tinta" />@{p.instagram}</span>}
+        {[p.facebook && `Facebook: ${p.facebook}`, p.tiktok && `TikTok: @${p.tiktok}`, p.website].filter(Boolean).map((x) => (
+          <span key={x} className="flex gap-2.5 items-start break-all"><Globe size={18} className="shrink-0 text-tinta" />{x}</span>
+        ))}
       </div>
       <div className="mt-5 flex gap-2">
         <FavoriteButton id={p.id} label className="flex-1" />
@@ -174,6 +191,20 @@ export function ProfileView({ base }: { base: Provider }) {
                   ))}
                 </div>
                 <p className="mt-3 text-[13px] text-tinta-suave">{t("profile.testimonialsNote")}</p>
+              </>
+            )}
+
+            {!!p.faqs?.length && (
+              <>
+                <h2 className="mt-10 mb-2 text-[22px] font-semibold tracking-[-0.01em]">{t("pf.faqs")}</h2>
+                <div className="flex flex-col">
+                  {p.faqs.map((f, i) => (
+                    <details key={i} className="border-b border-borde-card group">
+                      <summary className="min-h-14 py-3 flex items-center justify-between gap-4 cursor-pointer list-none text-base font-semibold">{l(f.q)}<ChevronRight size={18} className="shrink-0 text-tinta-suave transition-transform group-open:rotate-90" /></summary>
+                      <p className="pb-4 text-[15px] leading-relaxed text-tinta-suave whitespace-pre-line">{l(f.a)}</p>
+                    </details>
+                  ))}
+                </div>
               </>
             )}
 
