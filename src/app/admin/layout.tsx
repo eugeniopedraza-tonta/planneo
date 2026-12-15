@@ -1,5 +1,6 @@
 "use client";
 import { SIGNUP_REQUESTS } from "@/lib/data/admin";
+import { DEMO_ACCESS } from "@/lib/demo";
 import { useT } from "@/lib/i18n";
 import { resetDemo, useStore } from "@/lib/store";
 import { DashboardShell } from "@/components/dashboard";
@@ -19,7 +20,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <DashboardShell
       role="admin"
       nav={nav}
-      footer={
+      footer={DEMO_ACCESS &&
         <button type="button" onClick={() => { resetDemo(); window.location.href = "/"; }} className="self-start text-sm font-medium text-tinta-suave hover:text-tinta min-h-10 cursor-pointer">
           {t("admin.resetDemo")}
         </button>
