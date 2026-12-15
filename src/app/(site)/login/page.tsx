@@ -17,7 +17,8 @@ export default function LoginPage() {
   const router = useRouter();
   const accountEmails = useStore((s) => s.accounts);
   const registered = useStore((s) => s.registered);
-  const accounts = DEMO_ACCESS ? demoAccounts({ accounts: accountEmails, registered }) : [];
+  const team = useStore((s) => s.team);
+  const accounts = DEMO_ACCESS ? demoAccounts({ accounts: accountEmails, registered, team }) : [];
 
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");

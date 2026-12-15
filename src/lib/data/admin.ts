@@ -1,5 +1,5 @@
 // Datos del panel de admin (mock).
-import type { CategorySlug, Zone } from "./catalog";
+import type { CategorySlug, EventTypeSlug, PriceTier } from "./catalog";
 
 export type RequestStatus = "pending" | "approved" | "rejected";
 export type SignupRequest = {
@@ -9,10 +9,13 @@ export type SignupRequest = {
   email: string;
   whatsapp: string;
   category: CategorySlug;
-  zone: Zone;
+  zone: string;
   submitted: string;
   note: string;
-  photo: string;
+  photo?: string;
+  events?: EventTypeSlug[];
+  tier?: PriceTier;
+  instagram?: string;
 };
 
 export const SIGNUP_REQUESTS: SignupRequest[] = [

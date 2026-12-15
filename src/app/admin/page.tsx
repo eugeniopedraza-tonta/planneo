@@ -2,22 +2,20 @@
 import NextLink from "next/link";
 import { CATEGORIES } from "@/lib/data/catalog";
 import { PROVIDERS } from "@/lib/data/providers";
-import { SIGNUP_REQUESTS } from "@/lib/data/admin";
-import { useT } from "@/lib/i18n";
+import { formatShortDate, useT } from "@/lib/i18n";
 import { ALL_IDS, pctChange, weekly as weeklyFor } from "@/lib/metrics";
 import { useStore } from "@/lib/store";
 import { BarChart, PageHead, StatCard } from "@/components/dashboard";
 import { Card } from "@/components/ui";
 import { ArrowRight } from "@/components/icons";
-import { GOAL } from "./mock";
+import { useRequests } from "./use-requests";
 
 export default function AdminHome() {
   const { t, l, lang } = useT();
   const status = useStore((s) => s.providerStatus);
-  const decided = useStore((s) => s.requests);
+  const goal = useStore((s) => s.goal);
+  const { pending, approved } = useRequests();
   const clickLog = useStore((s) => s.clickLog);
-  const approved = SIGNUP_REQUESTS.filter((r) => decided[r.id] === "approved").length;
-  const pending = SIGNUP_REQUESTS.filter((r) => !decided[r.id] || decided[r.id] === "pending").length;
   const active = PROVIDERS.filter((p) => (status[p.id] ?? "published") === "published").length + approved;
   const weekly = weeklyFor(ALL_IDS, clickLog, lang);
   const last = weekly[weekly.length - 1];
@@ -36,15 +34,15 @@ export default function AdminHome() {
 
       <Card className="mt-6 p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold">{t("admin.goal")}</h2>
-          <span className="text-[15px] font-semibold tabular-nums">{active} / {GOAL}</span>
+          <h2 className="text-lg font-semibold">{t("admin.goal", { n: goal.count, d: formatShortDate(lang, goal.date) })}</h2>
+          <span className="text-[15px] font-semibold tabular-nums">{active} / {goal.count}</span>
         </div>
         <div className="mt-3 h-3 rounded-full bg-crema-hundido overflow-hidden">
-          <div className="h-full bg-cian rounded-full" style={{ width: `${Math.min(100, (active / GOAL) * 100)}%` }} />
+          <div className="h-full bg-cian rounded-full" style={{ width: `${Math.min(100, (active / goal.count) * 100)}%` }} />
         </div>
       </Card>
 
-      <div className="mt-6 grid xl:grid-cols-[1.6fr_1fr] gap-6">
+      <div className="mt-6 grid grid-cols-1 xl:grid-cols-[1.6fr_1fr] gap-6">
         <Card className="p-6">
           <div className="flex items-center justify-between gap-4 mb-5">
             <h2 className="text-lg font-semibold">{t("admin.weekClicks")}</h2>

@@ -17,8 +17,9 @@ const ACCOUNTS: DemoAccount[] = [
 ];
 
 /** Cuentas de ejemplo con el correo vigente (el proveedor lo puede cambiar en Configuración). */
-export function demoAccounts(s: Pick<State, "accounts" | "registered">): DemoAccount[] {
+export function demoAccounts(s: Pick<State, "accounts" | "registered" | "team">): DemoAccount[] {
   const list = ACCOUNTS.map((a) => ({ ...a, email: (a.providerId && s.accounts[a.providerId]?.email) || a.email }));
+  for (const m of s.team) if (!list.some((a) => a.email === m.email)) list.push({ email: m.email, role: "admin", label: "Admin" });
   if (s.registered) list.push({ email: s.registered.email, role: "provider", label: s.registered.business });
   return list;
 }

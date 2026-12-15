@@ -43,6 +43,7 @@ function AccessEmail({ onDone }: { onDone: (m: string) => void }) {
   const current = useStore((s) => s.session?.email) ?? "";
   const accounts = useStore((s) => s.accounts);
   const registered = useStore((s) => s.registered);
+  const team = useStore((s) => s.team);
   const [step, setStep] = useState<"view" | "email" | "code">("view");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -59,7 +60,7 @@ function AccessEmail({ onDone }: { onDone: (m: string) => void }) {
     const next = email.trim().toLowerCase();
     if (!/^\S+@\S+\.\S+$/.test(next)) return setError(t("reg.invalidEmail"));
     if (next === current.toLowerCase()) return setError(t("cfg.sameEmail"));
-    if (demoAccounts({ accounts, registered }).some((a) => a.email.toLowerCase() === next)) return setError(t("cfg.emailTaken"));
+    if (demoAccounts({ accounts, registered, team }).some((a) => a.email.toLowerCase() === next)) return setError(t("cfg.emailTaken"));
     if (!DEMO_ACCESS) return setError(t("login.closedText"));
     setError("");
     setStep("code");

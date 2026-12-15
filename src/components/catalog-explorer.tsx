@@ -8,12 +8,12 @@
  */
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CATEGORIES, EVENT_TYPES, PRICE_LABEL, ZONES, getCategory, type CategorySlug, type PriceTier } from "@/lib/data/catalog";
+import { CATEGORIES, EVENT_TYPES, PRICE_LABEL, getCategory, type CategorySlug, type PriceTier } from "@/lib/data/catalog";
 import { getCategoryContent } from "@/content/categories";
 import { dayStatus, ratingOf, type Provider } from "@/lib/data/providers";
 import { formatShortDate, useT } from "@/lib/i18n";
 import { REVIEWS } from "@/lib/flags";
-import { cn, useProviders } from "@/lib/hooks";
+import { cn, useProviders, useZones } from "@/lib/hooks";
 import { DateField } from "./date-field";
 import { Breadcrumbs, ProviderCard } from "./catalog";
 import { Button, Card, Container, buttonClass, inputClass } from "./ui";
@@ -58,6 +58,7 @@ function slugFromPath(pathname: string): CategorySlug | undefined {
 }
 
 const parseTiers = (v: string | null) => ([1, 2, 3] as PriceTier[]).filter((x) => v?.split(",").includes(String(x)));
+const parseGuests = (v: string | null) => (v ?? "").replace(/\D/g, "").slice(0, 4).replace(/^0+/, "");
 const parseSort = (v: string | null): SortKey => (v === "priceAsc" || v === "priceDesc" || (REVIEWS && v === "rating") ? v : "relevance");
 
 export function CatalogExplorer() {
@@ -76,6 +77,7 @@ export function CatalogExplorer() {
   const [ev, setEv] = useState(params.get("evento") ?? "");
   const [tiers, setTiers] = useState<PriceTier[]>(() => parseTiers(params.get("precio")));
   const [date, setDate] = useState(params.get("fecha") ?? "");
+  const [guests, setGuests] = useState(parseGuests(params.get("invitados")));
   const [verified, setVerified] = useState(params.get("verificados") === "1");
   const [sort, setSort] = useState<SortKey>(() => parseSort(params.get("orden")));
   const [sheet, setSheet] = useState(false);
@@ -83,7 +85,7 @@ export function CatalogExplorer() {
 
   // Los filtros viven en la URL: se pueden compartir y sobreviven al botón Atrás.
   const query = new URLSearchParams(
-    Object.entries({ q: q.trim(), sub, zona: zone, evento: ev, precio: [...tiers].sort().join(","), fecha: date, verificados: verified ? "1" : "", orden: sort === "relevance" ? "" : sort }).filter(([, v]) => v)
+    Object.entries({ q: q.trim(), sub, zona: zone, evento: ev, precio: [...tiers].sort().join(","), fecha: date, invitados: guests, verificados: verified ? "1" : "", orden: sort === "relevance" ? "" : sort }).filter(([, v]) => v)
   ).toString();
   useEffect(() => {
     const next = query ? `?${query}` : "";
@@ -99,6 +101,7 @@ export function CatalogExplorer() {
       setEv(sp.get("evento") ?? "");
       setTiers(parseTiers(sp.get("precio")));
       setDate(sp.get("fecha") ?? "");
+      setGuests(parseGuests(sp.get("invitados")));
       setVerified(sp.get("verificados") === "1");
       setSort(parseSort(sp.get("orden")));
     };
@@ -124,6 +127,8 @@ export function CatalogExplorer() {
     if (!opts.ignoreSub && sub && p.sub !== sub) return false;
     if (zone && p.zone !== zone && !p.zones?.includes(zone as never)) return false;
     if (ev && !p.eventTypes.includes(ev as never)) return false;
+    // Quien no publicó su capacidad (DJ, foto, flores…) no se descarta.
+    if (guests && p.capacity && p.capacity < Number(guests)) return false;
     if (tiers.length && !tiers.includes(p.tier)) return false;
     if (verified && !p.verified) return false;
     if (date && dayStatus(p.id, date) === "booked") return false;
@@ -145,7 +150,7 @@ export function CatalogExplorer() {
       return score(b) - score(a);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [all, category, sub, zone, ev, tiers, verified, date, q, sort]);
+  }, [all, category, sub, zone, ev, tiers, verified, date, guests, q, sort]);
 
   // Conteos por servicio y especialidad con los demás filtros aplicados, para que la lista diga la verdad.
   const countFor = (slug?: CategorySlug) => all.filter((p) => (!slug || p.category === slug) && matches(p, { ignoreCategory: true, ignoreSub: true })).length;
@@ -158,9 +163,10 @@ export function CatalogExplorer() {
     setEv("");
     setTiers([]);
     setDate("");
+    setGuests("");
     setVerified(false);
   };
-  const activeCount = [q, zone, ev, date, verified ? "v" : ""].filter(Boolean).length + tiers.length;
+  const activeCount = [q, zone, ev, date, guests, verified ? "v" : ""].filter(Boolean).length + tiers.length;
 
   const rows: { slug?: CategorySlug; name: string; intro: string }[] = [
     { slug: undefined, name: t("ex.all"), intro: t("ex.allIntro") },
@@ -314,7 +320,7 @@ export function CatalogExplorer() {
               </div>
 
               <RefineBar
-                {...{ q, setQ, zone, setZone, ev, setEv, tiers, setTiers, date, setDate, verified, setVerified, sort, setSort, activeCount, clearAll }}
+                {...{ q, setQ, zone, setZone, ev, setEv, tiers, setTiers, date, setDate, guests, setGuests, verified, setVerified, sort, setSort, activeCount, clearAll }}
                 onOpenSheet={() => setSheet(true)}
               />
 
@@ -339,7 +345,7 @@ export function CatalogExplorer() {
 
       {sheet && (
         <FilterSheet
-          {...{ zone, setZone, ev, setEv, tiers, setTiers, date, setDate, verified, setVerified, sort, setSort, clearAll }}
+          {...{ zone, setZone, ev, setEv, tiers, setTiers, date, setDate, guests, setGuests, verified, setVerified, sort, setSort, clearAll }}
           count={results.length}
           onClose={() => setSheet(false)}
         />
@@ -359,6 +365,8 @@ type FilterState = {
   setTiers: (v: PriceTier[]) => void;
   date: string;
   setDate: (v: string) => void;
+  guests: string;
+  setGuests: (v: string) => void;
   verified: boolean;
   setVerified: (v: boolean) => void;
   sort: SortKey;
@@ -368,7 +376,8 @@ type FilterState = {
 
 function RefineBar(props: FilterState & { q: string; setQ: (v: string) => void; activeCount: number; onOpenSheet: () => void }) {
   const { t, l, lang } = useT();
-  const { q, setQ, zone, setZone, ev, setEv, tiers, setTiers, date, setDate, verified, setVerified, sort, setSort, activeCount, clearAll, onOpenSheet } = props;
+  const zones = useZones();
+  const { q, setQ, zone, setZone, ev, setEv, tiers, setTiers, date, setDate, guests, setGuests, verified, setVerified, sort, setSort, activeCount, clearAll, onOpenSheet } = props;
   const evName = EVENT_TYPES.find((e) => e.slug === ev);
   const priceLabel = tiers.length ? [...tiers].sort().map((x) => "$".repeat(x)).join(", ") : t("cat.price");
   const sortLabels: Record<SortKey, string> = { relevance: t("cat.sort.relevance"), rating: t("cat.sort.rating"), priceAsc: t("cat.sort.priceAsc"), priceDesc: t("cat.sort.priceDesc") };
@@ -400,7 +409,7 @@ function RefineBar(props: FilterState & { q: string; setQ: (v: string) => void; 
           <Pill label={zone || t("search.zone")} active={!!zone}>
             {(close) => (
               <OptionList
-                options={[{ value: "", label: t("search.anyZone") }, ...ZONES.map((z) => ({ value: z, label: z }))]}
+                options={[{ value: "", label: t("search.anyZone") }, ...zones.map((z) => ({ value: z, label: z }))]}
                 value={zone}
                 onPick={(v) => { setZone(v); close(); }}
               />
@@ -441,6 +450,19 @@ function RefineBar(props: FilterState & { q: string; setQ: (v: string) => void; 
                   <button type="button" onClick={close} className={buttonClass("primary", "sm")}>{t("ex.done")}</button>
                 </div>
               </div>
+            )}
+          </Pill>
+          <Pill label={guests ? t("cat.guestsN", { n: guests }) : t("cat.guests")} active={!!guests}>
+            {(close) => (
+              <form onSubmit={(e) => { e.preventDefault(); close(); }} className="p-3 w-[260px]">
+                <label className="block text-[13px] font-semibold text-tinta-suave mb-1.5" htmlFor="ex-guests">{t("cat.guestsLabel")}</label>
+                <input id="ex-guests" inputMode="numeric" value={guests} onChange={(e) => setGuests(parseGuests(e.target.value))} className={inputClass} />
+                <p className="mt-2 text-xs text-tinta-suave">{t("cat.guestsHint")}</p>
+                <div className="mt-3 flex justify-between">
+                  <button type="button" onClick={() => { setGuests(""); close(); }} className="text-sm font-medium text-tinta-suave hover:text-tinta min-h-10 cursor-pointer">{t("ex.clear")}</button>
+                  <button type="submit" className={buttonClass("primary", "sm")}>{t("ex.done")}</button>
+                </div>
+              </form>
             )}
           </Pill>
           <button type="button" aria-pressed={verified} onClick={() => setVerified(!verified)} className={pillClass(verified)}>
@@ -511,7 +533,8 @@ function OptionList({ options, value, onPick }: { options: { value: string; labe
 
 function FilterSheet(props: FilterState & { count: number; onClose: () => void }) {
   const { t, l } = useT();
-  const { zone, setZone, ev, setEv, tiers, setTiers, date, setDate, verified, setVerified, sort, setSort, clearAll, count, onClose } = props;
+  const zones = useZones();
+  const { zone, setZone, ev, setEv, tiers, setTiers, date, setDate, guests, setGuests, verified, setVerified, sort, setSort, clearAll, count, onClose } = props;
   const chip = (on: boolean) => cn("min-h-11 px-4 rounded-full border text-[15px] cursor-pointer", on ? "bg-cian-tinte border-cian font-semibold" : "bg-superficie border-borde-card text-tinta");
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -533,7 +556,7 @@ function FilterSheet(props: FilterState & { count: number; onClose: () => void }
             <label htmlFor="sh-zone" className="block text-[13px] font-semibold text-tinta-suave mb-1.5">{t("search.zone")}</label>
             <select id="sh-zone" value={zone} onChange={(e) => setZone(e.target.value)} className={inputClass}>
               <option value="">{t("search.anyZone")}</option>
-              {ZONES.map((z) => <option key={z}>{z}</option>)}
+              {zones.map((z) => <option key={z}>{z}</option>)}
             </select>
           </div>
           <fieldset>
@@ -555,6 +578,11 @@ function FilterSheet(props: FilterState & { count: number; onClose: () => void }
             <label htmlFor="sh-date" className="block text-[13px] font-semibold text-tinta-suave mb-1.5">{t("cat.eventDate")}</label>
             <DateField id="sh-date" value={date} onChange={setDate} />
             <p className="mt-2 text-xs text-tinta-suave">{t("cat.onlyAvailable")}</p>
+          </div>
+          <div>
+            <label htmlFor="sh-guests" className="block text-[13px] font-semibold text-tinta-suave mb-1.5">{t("cat.guestsLabel")}</label>
+            <input id="sh-guests" inputMode="numeric" value={guests} onChange={(e) => setGuests(parseGuests(e.target.value))} className={inputClass} />
+            <p className="mt-2 text-xs text-tinta-suave">{t("cat.guestsHint")}</p>
           </div>
           <button type="button" aria-pressed={verified} onClick={() => setVerified(!verified)} className={cn(chip(verified), "self-start inline-flex items-center gap-2")}>
             {verified && <Check size={15} strokeWidth={2.5} />}

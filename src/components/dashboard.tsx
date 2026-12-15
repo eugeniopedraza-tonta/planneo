@@ -130,6 +130,29 @@ export function SaveBar({ dirty, onDiscard, error }: { dirty: boolean; onDiscard
   );
 }
 
+/** Pestañas de configuración (proveedor y admin). Cada una es su propia página. */
+export function SettingsTabs({ label, tabs }: { label: string; tabs: { href: string; label: string }[] }) {
+  const pathname = usePathname();
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = ref.current;
+    const el = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (nav && el) nav.scrollLeft = el.offsetLeft - nav.offsetLeft - (nav.clientWidth - el.offsetWidth) / 2;
+  }, [pathname]);
+  return (
+    <nav ref={ref} aria-label={label} className="-mt-2 mb-7 -mx-4 px-4 sm:mx-0 sm:px-0 flex gap-6 border-b border-borde-card overflow-x-auto [scrollbar-width:none]">
+      {tabs.map((x) => {
+        const on = pathname === x.href;
+        return (
+          <NextLink key={x.href} href={x.href} aria-current={on ? "page" : undefined} className={cn("shrink-0 min-h-11 inline-flex items-center border-b-2 text-[15px] transition-colors", on ? "border-cian-profundo text-tinta font-semibold" : "border-transparent text-tinta-suave hover:text-tinta font-medium")}>
+            {x.label}
+          </NextLink>
+        );
+      })}
+    </nav>
+  );
+}
+
 export function StatCard({ label, value, delta, note }: { label: string; value: string | number; delta?: number; note?: string }) {
   const { t } = useT();
   return (
@@ -168,8 +191,8 @@ export function BarChart({ data, valueKey, label }: { data: { week: string; [k: 
         })}
       </div>
       <div className="mt-2 flex gap-2 sm:gap-3 border-t border-borde-card pt-2">
-        {data.map((d) => (
-          <span key={d.week} className="flex-1 text-center text-xs text-tinta-suave truncate">{d.week}</span>
+        {data.map((d, i) => (
+          <span key={d.week} className={cn("flex-1 min-w-0 flex justify-center whitespace-nowrap text-xs text-tinta-suave", (data.length - i) % 2 === 0 && "max-sm:invisible")}>{d.week}</span>
         ))}
       </div>
     </figure>

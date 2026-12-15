@@ -31,7 +31,7 @@ export default function PanelHome() {
         <StatCard label={t("panel.favorites")} value={38} note={lang === "es" ? "en los últimos 30 días" : "in the last 30 days"} />
       </div>
 
-      <div className="mt-6 grid xl:grid-cols-[1.6fr_1fr] gap-6">
+      <div className="mt-6 grid grid-cols-1 xl:grid-cols-[1.6fr_1fr] gap-6">
         <Card className="p-6">
           <h2 className="text-lg font-semibold mb-5">{t("panel.weekly")}</h2>
           <BarChart data={weekly} valueKey="clicks" label={t("panel.weekly")} />

@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CATEGORIES, EVENT_TYPES, PRICE_LABEL, ZONES, type PriceTier } from "@/lib/data/catalog";
+import { CATEGORIES, EVENT_TYPES, PRICE_LABEL, type CategorySlug, type EventTypeSlug, type PriceTier } from "@/lib/data/catalog";
 import { DEMO_ACCESS } from "@/lib/demo";
 import { useT } from "@/lib/i18n";
-import { cn } from "@/lib/hooks";
+import { todayISO } from "@/lib/date";
+import { cn, useZones } from "@/lib/hooks";
 import { login, setRegistered } from "@/lib/store";
 import { Button, ButtonLink, Card, Container, Field, inputClass } from "@/components/ui";
 import { AuthShell } from "@/components/auth-shell";
@@ -30,6 +31,7 @@ type Form = {
 export default function RegisterPage() {
   const { t, l } = useT();
   const router = useRouter();
+  const zones = useZones();
   const [step, setStep] = useState(1);
   const [done, setDone] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -65,7 +67,19 @@ export default function RegisterPage() {
     e.preventDefault();
     if (step < 3) return next();
     if (!validate(3)) return;
-    setRegistered({ business: f.business, email: f.email });
+    setRegistered({
+      business: f.business.trim(),
+      contact: f.contact.trim(),
+      email: f.email.trim(),
+      whatsapp: f.whatsapp,
+      category: f.category as CategorySlug,
+      zone: f.zone,
+      submitted: todayISO(),
+      note: f.description.trim(),
+      events: f.events as EventTypeSlug[],
+      tier: f.tier,
+      instagram: f.instagram.trim(),
+    });
     setDone(true);
     window.scrollTo({ top: 0 });
   };
@@ -143,7 +157,7 @@ export default function RegisterPage() {
                   </Field>
                   <Field label={t("reg.zone")} htmlFor="r-zone">
                     <select id="r-zone" value={f.zone} onChange={(e) => set("zone", e.target.value)} className={inputClass}>
-                      {ZONES.map((z) => <option key={z}>{z}</option>)}
+                      {zones.map((z) => <option key={z}>{z}</option>)}
                     </select>
                   </Field>
                 </div>

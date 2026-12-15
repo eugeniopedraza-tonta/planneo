@@ -2,11 +2,13 @@
 // Estado mock persistido en localStorage. Sin backend: sirve para que la demo "se sienta real"
 // (favoritos, sesión, ediciones del panel, reseñas nuevas, decisiones del admin, clicks a WhatsApp).
 import { useSyncExternalStore } from "react";
+import { GOAL } from "@/app/admin/mock";
 import { todayISO } from "./date";
 import type { EventTypeSlug, L, Zone } from "./data/catalog";
 import type { AudioClip, Faq, Package, Review, ServiceHours, ResponseTime } from "./data/providers";
-import type { RequestStatus } from "./data/admin";
-import type { DayStatus } from "./data/providers";
+import type { RequestStatus, SignupRequest } from "./data/admin";
+import { DEFAULT_APPROVAL, type Approval } from "./approval";
+import type { DayStatus, Testimonial } from "./data/providers";
 
 export type Lang = "es" | "en";
 export type Role = "provider" | "admin";
@@ -45,7 +47,15 @@ export type PauseReason = "vacation" | "full" | "other";
 /** Pausa del perfil. `until` (ISO) vacío = hasta que el proveedor lo reactive. */
 export type Pause = { reason: PauseReason; until: string };
 /** Datos privados de la cuenta: nunca se muestran en el perfil público. */
-export type Account = { email?: string; contactName?: string; contactPhone?: string };
+export type Account = { email?: string; contactName?: string; contactPhone?: string; notices?: Partial<Record<Notice, boolean>> };
+export type Notice = "weekly" | "status" | "calendar" | "news";
+
+export type TeamRole = "owner" | "moderator" | "viewer";
+export type TeamMember = { email: string; role: TeamRole };
+/** Testimonio cargado por admin. Solo se guarda con consentimiento del cliente. */
+export type AddedTestimonial = Testimonial & { id: string; providerId: string; consentAt: string };
+/** Lo que el organizador cuenta de su evento. Vive solo en su navegador. */
+export type MyEvent = { event: EventTypeSlug | ""; date: string; zone: string; guests: string };
 
 /** Click anónimo a WhatsApp: proveedor, momento (ms) y página de origen. Sin datos del cliente. */
 export type Click = { id: string; at: number; from: string };
@@ -62,7 +72,19 @@ export type State = {
   pauses: Record<string, Pause>;
   accounts: Record<string, Account>;
   clickLog: Click[];
-  registered: { business: string; email: string } | null;
+  registered: (Omit<SignupRequest, "id" | "category"> & { category?: SignupRequest["category"] }) | null;
+  /** Mensaje con el que se respondió cada solicitud. */
+  requestReplies: Record<string, { reason?: string; message: string }>;
+  approval: Approval;
+  addedTestimonials: AddedTestimonial[];
+  /** Ids de testimonios ocultos (`p01-t0` para los de ejemplo). */
+  hiddenTestimonials: string[];
+  /** null = los destacados de siempre. */
+  featured: string[] | null;
+  zones: { added: string[]; hidden: string[] };
+  goal: { count: number; date: string };
+  team: TeamMember[];
+  myEvent: MyEvent;
 };
 
 const KEY = "planneo-mvp-v1";
@@ -79,6 +101,15 @@ const initial: State = {
   accounts: {},
   clickLog: [],
   registered: null,
+  requestReplies: {},
+  approval: DEFAULT_APPROVAL,
+  addedTestimonials: [],
+  hiddenTestimonials: [],
+  featured: null,
+  zones: { added: [], hidden: [] },
+  goal: { count: GOAL, date: "2026-12-31" },
+  team: [{ email: "gus@planneo.com.mx", role: "owner" }],
+  myEvent: { event: "", date: "", zone: "", guests: "" },
 };
 
 let state: State = initial;
@@ -169,8 +200,17 @@ export const addReview = (providerId: string, review: Review) =>
 export const setReply = (reviewId: string, text: string) =>
   setState((s) => ({ ...s, replies: { ...s.replies, [reviewId]: text } }));
 
-export const setRequestStatus = (id: string, status: RequestStatus) =>
-  setState((s) => ({ ...s, requests: { ...s.requests, [id]: status } }));
+export const decideRequest = (id: string, status: RequestStatus, reply?: { reason?: string; message: string }) =>
+  setState((s) => {
+    const requestReplies = { ...s.requestReplies };
+    if (reply) requestReplies[id] = reply;
+    else delete requestReplies[id];
+    return { ...s, requests: { ...s.requests, [id]: status }, requestReplies };
+  });
+
+/** Guarda una parte de la configuración (admin o preferencias del navegador). */
+export const patchState = (patch: Partial<Pick<State, "approval" | "addedTestimonials" | "hiddenTestimonials" | "featured" | "zones" | "goal" | "team" | "myEvent" | "favorites">>) =>
+  setState((s) => ({ ...s, ...patch }));
 
 export const setProviderStatus = (id: string, status: ProviderStatus) =>
   setState((s) => ({ ...s, providerStatus: { ...s.providerStatus, [id]: status } }));
@@ -196,4 +236,9 @@ export const updateAccount = (id: string, patch: Account) =>
 export const recordClick = (id: string, from: string) =>
   setState((s) => ({ ...s, clickLog: [...s.clickLog.slice(-999), { id, at: Date.now(), from }] }));
 
-export const setRegistered = (r: State["registered"]) => setState((s) => ({ ...s, registered: r }));
+export const setRegistered = (r: State["registered"]) => setState((s) => {
+    // Una solicitud nueva siempre empieza pendiente.
+    const requests = { ...s.requests };
+    delete requests.r1;
+    return { ...s, registered: r, requests };
+  });

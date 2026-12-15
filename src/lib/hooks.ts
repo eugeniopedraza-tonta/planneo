@@ -5,9 +5,11 @@ import { extendTailwindMerge } from "tailwind-merge";
 import { PROVIDERS, type Provider, type Review } from "./data/providers";
 import { todayISO } from "./date";
 import { useStore, type ProviderOverride, type State } from "./store";
-import type { Zone } from "./data/catalog";
+import { ZONES, type Zone } from "./data/catalog";
 
-export function mergeProvider(p: Provider, s: Pick<State, "overrides" | "extraReviews" | "replies" | "lang">): Provider {
+type MergeState = Pick<State, "overrides" | "extraReviews" | "replies" | "lang" | "addedTestimonials" | "hiddenTestimonials">;
+
+export function mergeProvider(p: Provider, s: MergeState): Provider {
   const o: ProviderOverride = s.overrides[p.id] ?? {};
   const reviews: Review[] = [...(s.extraReviews[p.id] ?? []), ...p.reviews].map((r) =>
     s.replies[r.id] ? { ...r, reply: s.replies[r.id] } : r
@@ -38,30 +40,39 @@ export function mergeProvider(p: Provider, s: Pick<State, "overrides" | "extraRe
     packages: o.packages ?? p.packages,
     audio: o.audio ?? p.audio,
     reviews,
+    testimonials: [
+      ...p.testimonials.filter((_, i) => !s.hiddenTestimonials.includes(`${p.id}-t${i}`)),
+      ...s.addedTestimonials.filter((x) => x.providerId === p.id && !s.hiddenTestimonials.includes(x.id)),
+    ],
   };
 }
 
-export function useProviders(): Provider[] {
+/** Lo guardado en este navegador que cambia cómo se ve un proveedor. */
+function useMergeState(): MergeState {
   const overrides = useStore((s) => s.overrides);
   const extraReviews = useStore((s) => s.extraReviews);
   const replies = useStore((s) => s.replies);
   const lang = useStore((s) => s.lang);
+  const addedTestimonials = useStore((s) => s.addedTestimonials);
+  const hiddenTestimonials = useStore((s) => s.hiddenTestimonials);
+  return useMemo(() => ({ overrides, extraReviews, replies, lang, addedTestimonials, hiddenTestimonials }), [overrides, extraReviews, replies, lang, addedTestimonials, hiddenTestimonials]);
+}
+
+export function useProviders(): Provider[] {
+  const merge = useMergeState();
   const status = useStore((s) => s.providerStatus);
-  return useMemo(
-    () =>
-      PROVIDERS.filter((p) => (status[p.id] ?? "published") === "published").map((p) =>
-        mergeProvider(p, { overrides, extraReviews, replies, lang })
-      ),
-    [overrides, extraReviews, replies, lang, status]
-  );
+  return useMemo(() => PROVIDERS.filter((p) => (status[p.id] ?? "published") === "published").map((p) => mergeProvider(p, merge)), [merge, status]);
 }
 
 export function useProvider(id: string, base: Provider): Provider {
-  const overrides = useStore((s) => s.overrides);
-  const extraReviews = useStore((s) => s.extraReviews);
-  const replies = useStore((s) => s.replies);
-  const lang = useStore((s) => s.lang);
-  return useMemo(() => mergeProvider(base, { overrides, extraReviews, replies, lang }), [base, overrides, extraReviews, replies, lang]);
+  const merge = useMergeState();
+  return useMemo(() => mergeProvider(base, merge), [base, merge]);
+}
+
+/** Zonas vigentes: las de siempre menos las ocultas, más las que agregó admin. */
+export function useZones(): Zone[] {
+  const z = useStore((s) => s.zones);
+  return useMemo(() => [...ZONES.filter((x) => !z.hidden.includes(x)), ...(z.added as Zone[])], [z]);
 }
 
 // tailwind-merge resuelve conflictos (p. ej. max-w del Container vs. el de la página). "display" es tamaño de texto propio.

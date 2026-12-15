@@ -1,3 +1,4 @@
+import type { EventTypeSlug } from "./data/catalog";
 import { getProviderById, type Provider } from "./data/providers";
 import { formatDate, type L10nLang } from "./i18n";
 import { phoneDigits, waLink } from "./hooks";
@@ -21,6 +22,18 @@ export function fillMessage(template: string, v: { business: string; event?: str
     .replace(/ +([.,!?)])/g, "$1")
     .trim();
 }
+
+/** Tipo de evento en singular, para que el mensaje se lea natural ("una boda"). */
+export const EVENT_ONE: Record<EventTypeSlug, { es: string; en: string }> = {
+  boda: { es: "boda", en: "wedding" },
+  xv: { es: "XV años", en: "quinceañera" },
+  corporativo: { es: "evento corporativo", en: "corporate event" },
+  graduacion: { es: "graduación", en: "graduation" },
+  cumpleanos: { es: "cumpleaños", en: "birthday" },
+  bautizo: { es: "bautizo", en: "baptism" },
+  posada: { es: "posada", en: "holiday party" },
+  babyshower: { es: "baby shower", en: "baby shower" },
+};
 
 /** Los teléfonos de los proveedores ficticios podrían ser de alguien: nunca se abre WhatsApp con ellos. */
 export function isSampleNumber(p: Provider) {

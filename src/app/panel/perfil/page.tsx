@@ -1,10 +1,10 @@
 "use client";
 import NextLink from "next/link";
 import { useState, type ReactNode } from "react";
-import { EVENT_TYPES, PRICE_LABEL, ZONES, getCategory, type EventTypeSlug, type L, type PriceTier, type Zone } from "@/lib/data/catalog";
+import { EVENT_TYPES, PRICE_LABEL, getCategory, type EventTypeSlug, type L, type PriceTier, type Zone } from "@/lib/data/catalog";
 import type { Faq, Provider } from "@/lib/data/providers";
 import { useT } from "@/lib/i18n";
-import { cn, useFlash } from "@/lib/hooks";
+import { cn, useFlash, useZones } from "@/lib/hooks";
 import { updateOverride, type Lang } from "@/lib/store";
 import { PageHead, SaveBar } from "@/components/dashboard";
 import { ProviderCard } from "@/components/catalog";
@@ -82,6 +82,7 @@ function clean(d: Draft): Draft {
 
 export default function PanelProfile() {
   const { t, l, lang } = useT();
+  const zones = useZones();
   const { p } = useDemoProvider();
   const saved = toDraft(p);
   const [d, setD] = useState<Draft>(saved);
@@ -217,7 +218,7 @@ export default function PanelProfile() {
             <div className="grid sm:grid-cols-2 gap-5">
               <Field label={t(isVenue ? "pf.venueZone" : "pf.mainZone")} htmlFor="pf-zone">
                 <select id="pf-zone" value={d.zone} onChange={(e) => set("zone", e.target.value as Zone)} className={inputClass}>
-                  {ZONES.map((z) => <option key={z}>{z}</option>)}
+                  {zones.map((z) => <option key={z}>{z}</option>)}
                 </select>
               </Field>
               <Field label={t("pf.capacity")} htmlFor="pf-capacity" error={errors.capacity}>
@@ -230,8 +231,8 @@ export default function PanelProfile() {
               </Field>
             ) : (
               <Group label={t("pf.otherZones")}>
-                {ZONES.filter((z) => z !== d.zone).map((z) => (
-                  <Chip key={z} active={d.zones.includes(z)} onClick={() => set("zones", ZONES.filter((x) => toggle(d.zones, z).includes(x)))}>{z}</Chip>
+                {zones.filter((z) => z !== d.zone).map((z) => (
+                  <Chip key={z} active={d.zones.includes(z)} onClick={() => set("zones", zones.filter((x) => toggle(d.zones, z).includes(x)))}>{z}</Chip>
                 ))}
               </Group>
             )}

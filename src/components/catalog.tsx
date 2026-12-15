@@ -2,11 +2,11 @@
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { EVENT_TYPES, PRICE_LABEL, ZONES, getCategory } from "@/lib/data/catalog";
+import { EVENT_TYPES, PRICE_LABEL, getCategory } from "@/lib/data/catalog";
 import { dayStatus, ratingOf, type DayStatus, type Provider } from "@/lib/data/providers";
 import { formatShortDate, monthName, useT } from "@/lib/i18n";
 import { REVIEWS } from "@/lib/flags";
-import { cn, useToday } from "@/lib/hooks";
+import { cn, useToday, useZones } from "@/lib/hooks";
 import { DateField } from "./date-field";
 import { toggleFavorite, useStore } from "@/lib/store";
 import { Stars, VerifiedBadge, buttonClass } from "./ui";
@@ -87,9 +87,15 @@ export function SearchBar({ compact }: { compact?: boolean }) {
   const { t, l } = useT();
   const router = useRouter();
   const [q, setQ] = useState("");
-  const [ev, setEv] = useState("");
-  const [zone, setZone] = useState("");
-  const [date, setDate] = useState("");
+  // Empieza con lo guardado en Preferencias hasta que la persona cambie el campo.
+  const my = useStore((s) => s.myEvent);
+  const zones = useZones();
+  const [evPick, setEv] = useState<string | null>(null);
+  const [zonePick, setZone] = useState<string | null>(null);
+  const [datePick, setDate] = useState<string | null>(null);
+  const ev = evPick ?? my.event;
+  const zone = zonePick ?? my.zone;
+  const date = datePick ?? my.date;
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const sp = new URLSearchParams();
@@ -97,6 +103,7 @@ export function SearchBar({ compact }: { compact?: boolean }) {
     if (ev) sp.set("evento", ev);
     if (zone) sp.set("zona", zone);
     if (date) sp.set("fecha", date);
+    if (my.guests) sp.set("invitados", my.guests);
     router.push(`/catalogo${sp.size ? `?${sp}` : ""}`);
   };
   const cell = "px-3 py-1.5 min-w-0";
@@ -119,7 +126,7 @@ export function SearchBar({ compact }: { compact?: boolean }) {
         <label htmlFor="sb-zo" className={label}>{t("search.zone")}</label>
         <select id="sb-zo" value={zone} onChange={(e) => setZone(e.target.value)} className={bare}>
           <option value="">{t("search.anyZone")}</option>
-          {ZONES.map((z) => <option key={z} value={z}>{z}</option>)}
+          {zones.map((z) => <option key={z} value={z}>{z}</option>)}
         </select>
       </div>
       <div className={cn(cell, "lg:flex-1 lg:border-l border-borde-card border-t md:border-t-0 pt-2.5 md:pt-1.5")}>

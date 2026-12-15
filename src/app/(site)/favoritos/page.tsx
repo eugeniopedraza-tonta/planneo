@@ -1,25 +1,40 @@
 "use client";
 import NextLink from "next/link";
-import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { EVENT_TYPES, PRICE_LABEL, getCategory } from "@/lib/data/catalog";
 import { dayStatus, ratingOf } from "@/lib/data/providers";
 import { useT } from "@/lib/i18n";
 import { REVIEWS } from "@/lib/flags";
 import { cn, useProviders } from "@/lib/hooks";
-import { toggleFavorite, useStore } from "@/lib/store";
+import { patchState, toggleFavorite, useStore } from "@/lib/store";
 import { DateField } from "@/components/date-field";
 import { AvailabilityTag, Breadcrumbs, ProviderCard } from "@/components/catalog";
-import { ButtonLink, Card, Container, Stars, Toast, VerifiedBadge, buttonClass } from "@/components/ui";
+import { Button, ButtonLink, Card, Container, Stars, Toast, VerifiedBadge, buttonClass } from "@/components/ui";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { Heart, WhatsAppGlyph, X } from "@/components/icons";
 
 export default function FavoritesPage() {
+  return (
+    <Suspense>
+      <Favorites />
+    </Suspense>
+  );
+}
+
+function Favorites() {
   const { t, l } = useT();
-  const favIds = useStore((s) => s.favorites);
+  const mine = useStore((s) => s.favorites);
+  const myDate = useStore((s) => s.myEvent.date);
+  // Enlace compartido: /favoritos?lista=p01,p08 muestra esa lista sin tocar la propia.
+  const shared = [...new Set((useSearchParams().get("lista") ?? "").split(",").filter(Boolean))].slice(0, 30);
+  const isShared = shared.length > 0;
+  const favIds = isShared ? shared : mine;
   const all = useProviders();
   const favs = favIds.map((id) => all.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p);
   const [view, setView] = useState<"compare" | "list">("compare");
-  const [date, setDate] = useState("");
+  const [datePick, setDate] = useState<string | null>(null);
+  const date = datePick ?? myDate;
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
     if (!toast) return;
@@ -31,8 +46,16 @@ export default function FavoritesPage() {
     <section className="pt-9 pb-20">
       <Container>
         <Breadcrumbs items={[{ href: "/", label: t("nav.home") }, { label: t("nav.favorites") }]} />
-        <h1 className="mt-3.5 text-[32px] sm:text-3xl font-bold tracking-[-0.025em]">{t("favs.title")}</h1>
-        <p className="mt-3 text-base sm:text-[17px] text-tinta-suave max-w-[680px]">{t("favs.lead")}</p>
+        <h1 className="mt-3.5 text-[32px] sm:text-3xl font-bold tracking-[-0.025em]">{t(isShared ? "favs.sharedTitle" : "favs.title")}</h1>
+        <p className="mt-3 text-base sm:text-[17px] text-tinta-suave max-w-[680px]">{t(isShared ? "favs.sharedLead" : "favs.lead")}</p>
+        {isShared ? (
+          <div className="mt-5 flex flex-wrap gap-2">
+            {favs.some((p) => !mine.includes(p.id)) && <Button onClick={() => patchState({ favorites: [...new Set([...mine, ...favs.map((p) => p.id)])] })}>{t("favs.saveShared")}</Button>}
+            <ButtonLink href="/favoritos" variant="secondary">{t("favs.mine")}</ButtonLink>
+          </div>
+        ) : (
+          <NextLink href="/preferencias" className="mt-2 inline-flex items-center min-h-11 text-[15px] font-semibold text-cian-profundo hover:text-tinta">{t("prefs.title")}</NextLink>
+        )}
 
         {favs.length === 0 ? (
           <Card className="mt-8 p-10 text-center">
@@ -74,9 +97,9 @@ export default function FavoritesPage() {
                               <img src={p.photos[0]} alt="" className="w-full aspect-[4/3] object-cover rounded-[14px]" />
                               <span className="mt-3 block text-base font-semibold text-tinta">{p.name}</span>
                             </NextLink>
-                            <button type="button" onClick={() => toggleFavorite(p.id)} className="absolute top-2 right-2 size-9 grid place-items-center rounded-full bg-superficie/95 cursor-pointer" aria-label={t("fav.remove")}>
+                            {!isShared && <button type="button" onClick={() => toggleFavorite(p.id)} className="absolute top-2 right-2 size-9 grid place-items-center rounded-full bg-superficie/95 cursor-pointer" aria-label={t("fav.remove")}>
                               <X size={16} />
-                            </button>
+                            </button>}
                           </div>
                         </th>
                       ))}
