@@ -1,9 +1,11 @@
-// Acceso de demostración. Mientras no haya autenticación real, solo se puede entrar a los paneles
-// en local (`pnpm dev`) o en un entorno de pruebas con NEXT_PUBLIC_DEMO_ACCESS=on. En producción queda cerrado.
+// Acceso de demostración. Mientras no haya autenticación real, se entra a los paneles con un correo de ejemplo y el código.
+// NEXT_PUBLIC_DEMO_ACCESS=off lo cierra; =on además muestra las cuentas y el código en el login (en `pnpm dev` siempre se muestran).
 // Ojo: esto cierra la puerta de la interfaz, no es seguridad. La sesión sigue siendo simulada en el navegador.
 import type { Role, State } from "./store";
 
-export const DEMO_ACCESS = process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_DEMO_ACCESS === "on";
+export const DEMO_ACCESS = process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_DEMO_ACCESS !== "off";
+/** Muestra las cuentas de ejemplo en pantalla. En el sitio publicado no: solo entra quien ya sabe el correo y el código. */
+export const DEMO_HINTS = process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_DEMO_ACCESS === "on";
 
 /** Código correcto de la demo. Cualquier otro muestra el estado de error. */
 export const DEMO_CODE = "123456";

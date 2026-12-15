@@ -3,7 +3,7 @@ import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n";
-import { DEMO_ACCESS, DEMO_CODE, demoAccounts } from "@/lib/demo";
+import { DEMO_ACCESS, DEMO_CODE, DEMO_HINTS, demoAccounts } from "@/lib/demo";
 import { login, useStore } from "@/lib/store";
 import { Button, Card, Field, inputClass } from "@/components/ui";
 import { AuthShell } from "@/components/auth-shell";
@@ -18,7 +18,7 @@ export default function LoginPage() {
   const accountEmails = useStore((s) => s.accounts);
   const registered = useStore((s) => s.registered);
   const team = useStore((s) => s.team);
-  const accounts = DEMO_ACCESS ? demoAccounts({ accounts: accountEmails, registered, team }) : [];
+  const accounts = DEMO_ACCESS ? demoAccounts({ accounts: accountEmails, registered: DEMO_HINTS ? registered : null, team }) : [];
 
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
@@ -40,7 +40,7 @@ export default function LoginPage() {
     e.preventDefault();
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("email");
     // Sin autenticación real no se puede mandar nada: se dice tal cual en vez de simular un envío.
-    if (!DEMO_ACCESS) {
+    if (!DEMO_ACCESS || (!DEMO_HINTS && !account)) {
       setError("");
       return setClosed(true);
     }
@@ -156,7 +156,7 @@ export default function LoginPage() {
         </NextLink>
       </p>
 
-      {DEMO_ACCESS && (
+      {DEMO_HINTS && (
         <div className="mt-4 rounded-[18px] border border-dashed border-borde-input p-4">
           <p className="text-[13px] font-semibold">{t("login.demoTitle")}</p>
           <p className="mt-0.5 text-[13px] text-tinta-suave">{t("login.demoCode", { code: DEMO_CODE })}</p>

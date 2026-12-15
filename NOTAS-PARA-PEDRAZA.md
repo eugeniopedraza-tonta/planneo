@@ -26,7 +26,7 @@ La última contiene todo.
 
 | Variable | Efecto |
 |---|---|
-| `NEXT_PUBLIC_DEMO_ACCESS=on` | Permite entrar a los paneles con cuentas de ejemplo. Sin ella, en producción nadie entra. |
+| `NEXT_PUBLIC_DEMO_ACCESS` | Sin definir: se entra a los paneles con un correo de ejemplo y el código, pero el login no los muestra. `on`: además los muestra. `off`: nadie entra. |
 | `NEXT_PUBLIC_FEATURE_REVIEWS=on` | Vuelve a mostrar las reseñas. |
 
 Las dos se leen al compilar.

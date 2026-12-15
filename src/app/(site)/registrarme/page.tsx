@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CATEGORIES, EVENT_TYPES, PRICE_LABEL, type CategorySlug, type EventTypeSlug, type PriceTier } from "@/lib/data/catalog";
-import { DEMO_ACCESS } from "@/lib/demo";
+import { DEMO_HINTS } from "@/lib/demo";
 import { useT } from "@/lib/i18n";
 import { todayISO } from "@/lib/date";
 import { cn, useZones } from "@/lib/hooks";
@@ -93,7 +93,7 @@ export default function RegisterPage() {
             <h1 className="mt-5 text-2xl font-bold tracking-[-0.02em]">{t("reg.doneTitle")}</h1>
             <p className="mt-3 text-base text-tinta-suave leading-relaxed">{t("reg.doneLead", { email: f.email })}</p>
             <div className="mt-7 flex flex-wrap gap-3 justify-center">
-              {DEMO_ACCESS && <Button
+              {DEMO_HINTS && <Button
                 onClick={() => {
                   login(f.email, "provider");
                   router.push("/panel");
