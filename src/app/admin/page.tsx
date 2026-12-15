@@ -2,35 +2,34 @@
 import NextLink from "next/link";
 import { CATEGORIES } from "@/lib/data/catalog";
 import { PROVIDERS } from "@/lib/data/providers";
-import { SIGNUP_REQUESTS, WEEKLY_METRICS } from "@/lib/data/admin";
+import { SIGNUP_REQUESTS } from "@/lib/data/admin";
 import { useT } from "@/lib/i18n";
+import { ALL_IDS, pctChange, weekly as weeklyFor } from "@/lib/metrics";
 import { useStore } from "@/lib/store";
 import { BarChart, PageHead, StatCard } from "@/components/dashboard";
 import { Card } from "@/components/ui";
 import { ArrowRight } from "@/components/icons";
-import { GOAL, TOTAL_PROFILES } from "./mock";
+import { GOAL } from "./mock";
 
 export default function AdminHome() {
-  const { t, l } = useT();
+  const { t, l, lang } = useT();
   const status = useStore((s) => s.providerStatus);
   const decided = useStore((s) => s.requests);
-  const extraClicks = useStore((s) => Object.values(s.clicks).reduce((a, b) => a + b, 0));
+  const clickLog = useStore((s) => s.clickLog);
   const approved = SIGNUP_REQUESTS.filter((r) => decided[r.id] === "approved").length;
   const pending = SIGNUP_REQUESTS.filter((r) => !decided[r.id] || decided[r.id] === "pending").length;
   const active = PROVIDERS.filter((p) => (status[p.id] ?? "published") === "published").length + approved;
-  const weekly = WEEKLY_METRICS.map((w, i) => (i === WEEKLY_METRICS.length - 1 ? { ...w, clicks: w.clicks + extraClicks } : w));
+  const weekly = weeklyFor(ALL_IDS, clickLog, lang);
   const last = weekly[weekly.length - 1];
   const prev = weekly[weekly.length - 2];
-  const pct = (a: number, b: number) => Math.round(((a - b) / b) * 100);
-  const profiles = TOTAL_PROFILES + approved;
   const max = Math.max(...CATEGORIES.map((c) => PROVIDERS.filter((p) => p.category === c.slug).length));
 
   return (
     <>
       <PageHead title={t("admin.title")} lead={t("admin.lead")} />
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-        <StatCard label={t("admin.weekClicks")} value={last.clicks} delta={pct(last.clicks, prev.clicks)} />
-        <StatCard label={t("admin.weekViews")} value={last.views.toLocaleString()} delta={pct(last.views, prev.views)} />
+        <StatCard label={t("admin.weekClicks")} value={last.clicks} note={t("panel.last7")} delta={pctChange(last.clicks, prev.clicks)} />
+        <StatCard label={t("admin.weekViews")} value={last.views.toLocaleString()} note={t("panel.last7")} delta={pctChange(last.views, prev.views)} />
         <StatCard label={t("admin.activeProviders")} value={active} />
         <StatCard label={t("admin.pending")} value={pending} />
       </div>
@@ -38,10 +37,10 @@ export default function AdminHome() {
       <Card className="mt-6 p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-lg font-semibold">{t("admin.goal")}</h2>
-          <span className="text-[15px] font-semibold tabular-nums">{profiles} / {GOAL}</span>
+          <span className="text-[15px] font-semibold tabular-nums">{active} / {GOAL}</span>
         </div>
         <div className="mt-3 h-3 rounded-full bg-crema-hundido overflow-hidden">
-          <div className="h-full bg-cian rounded-full" style={{ width: `${Math.min(100, (profiles / GOAL) * 100)}%` }} />
+          <div className="h-full bg-cian rounded-full" style={{ width: `${Math.min(100, (active / GOAL) * 100)}%` }} />
         </div>
       </Card>
 

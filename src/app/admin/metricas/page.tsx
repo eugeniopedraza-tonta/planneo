@@ -1,29 +1,28 @@
 "use client";
 import { PROVIDERS } from "@/lib/data/providers";
-import { WEEKLY_METRICS } from "@/lib/data/admin";
+import { NEW_PROVIDERS } from "@/lib/data/admin";
 import { useT } from "@/lib/i18n";
+import { ALL_IDS, last7, weekly as weeklyFor } from "@/lib/metrics";
 import { useStore } from "@/lib/store";
 import { BarChart, PageHead, StatCard } from "@/components/dashboard";
 import { Card } from "@/components/ui";
-import { baseClicks } from "../mock";
 
 export default function AdminMetrics() {
-  const { t } = useT();
-  const clicks = useStore((s) => s.clicks);
-  const extra = Object.values(clicks).reduce((a, b) => a + b, 0);
-  const weekly = WEEKLY_METRICS.map((w, i) => (i === WEEKLY_METRICS.length - 1 ? { ...w, clicks: w.clicks + extra } : w));
+  const { t, lang } = useT();
+  const clickLog = useStore((s) => s.clickLog);
+  const weekly = weeklyFor(ALL_IDS, clickLog, lang).map((w, i) => ({ ...w, newProviders: NEW_PROVIDERS[i] }));
   const last = weekly[weekly.length - 1];
   const conv = ((last.clicks / last.views) * 100).toFixed(1);
-  const top = [...PROVIDERS].map((p) => ({ p, c: baseClicks(p.id) + (clicks[p.id] ?? 0) })).sort((a, b) => b.c - a.c).slice(0, 6);
+  const top = [...PROVIDERS].map((p) => ({ p, c: last7(p.id, clickLog) })).sort((a, b) => b.c - a.c).slice(0, 6);
   const maxTop = top[0].c;
   return (
     <>
       <PageHead title={t("admin.metrics")} lead={t("admin.lead")} />
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-        <StatCard label={t("admin.clicks")} value={last.clicks} />
-        <StatCard label={t("admin.views")} value={last.views.toLocaleString()} />
-        <StatCard label={t("admin.conversion")} value={`${conv}%`} />
-        <StatCard label={t("admin.newProviders")} value={last.newProviders} />
+        <StatCard label={t("admin.clicks")} value={last.clicks} note={t("panel.last7")} />
+        <StatCard label={t("admin.views")} value={last.views.toLocaleString()} note={t("panel.last7")} />
+        <StatCard label={t("admin.conversion")} value={`${conv}%`} note={t("panel.last7")} />
+        <StatCard label={t("admin.newProviders")} value={last.newProviders} note={t("panel.last7")} />
       </div>
       <div className="mt-6 grid xl:grid-cols-2 gap-6">
         <Card className="p-6"><h2 className="text-lg font-semibold mb-5">{t("admin.clicks")}</h2><BarChart data={weekly} valueKey="clicks" label={t("admin.clicks")} /></Card>

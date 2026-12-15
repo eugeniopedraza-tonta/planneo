@@ -10,6 +10,6 @@ export function useDemoProvider() {
   const base = getProviderById(id) ?? getProviderById(DEMO_PROVIDER_ID)!;
   const p = useProvider(base.id, base);
   const override = useStore((s) => s.overrides[base.id] ?? {});
-  const clicks = useStore((s) => s.clicks[base.id] ?? 0);
-  return { base, p, override, clicks };
+  const clickLog = useStore((s) => s.clickLog);
+  return { base, p, override, clickLog };
 }

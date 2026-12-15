@@ -23,29 +23,8 @@ export const SIGNUP_REQUESTS: SignupRequest[] = [
   { id: "s5", business: "Bloom Floral Studio", contact: "Fernanda Lozano", email: "fer@bloomfloral.mx", whatsapp: "81 5566 2211", category: "decoracion", zone: "San Pedro", submitted: "2026-12-03", note: "Arreglos florales y arcos de ceremonia.", photo: "/photos/arreglo-floral.jpg" },
 ];
 
-/** Últimas 8 semanas: clicks a WhatsApp y visitas a perfil en todo el directorio. */
-export const WEEKLY_METRICS = [
-  { week: "13 oct", clicks: 18, views: 410, newProviders: 6 },
-  { week: "20 oct", clicks: 24, views: 520, newProviders: 9 },
-  { week: "27 oct", clicks: 31, views: 610, newProviders: 7 },
-  { week: "3 nov", clicks: 29, views: 640, newProviders: 11 },
-  { week: "10 nov", clicks: 42, views: 820, newProviders: 8 },
-  { week: "17 nov", clicks: 47, views: 905, newProviders: 12 },
-  { week: "24 nov", clicks: 55, views: 1040, newProviders: 10 },
-  { week: "1 dic", clicks: 63, views: 1210, newProviders: 14 },
-];
-
-/** Métricas del proveedor en sesión (demo: Salón Los Encinos). */
-export const PROVIDER_WEEKLY = [
-  { week: "13 oct", clicks: 3, views: 48 },
-  { week: "20 oct", clicks: 4, views: 61 },
-  { week: "27 oct", clicks: 6, views: 70 },
-  { week: "3 nov", clicks: 5, views: 66 },
-  { week: "10 nov", clicks: 8, views: 92 },
-  { week: "17 nov", clicks: 7, views: 101 },
-  { week: "24 nov", clicks: 11, views: 118 },
-  { week: "1 dic", clicks: 12, views: 134 },
-];
+/** Altas nuevas por semana (ejemplo), de la más vieja a la actual. Los clicks y visitas salen de lib/metrics. */
+export const NEW_PROVIDERS = [6, 9, 7, 11, 8, 12, 10, 14];
 
 /** Proveedor que usa el panel en la demo. */
 export const DEMO_PROVIDER_ID = "p01";

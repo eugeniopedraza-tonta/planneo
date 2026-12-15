@@ -1,11 +1,12 @@
 "use client";
 import NextLink from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EVENT_TYPES, PRICE_LABEL, getCategory } from "@/lib/data/catalog";
 import { dayStatus, ratingOf, type Provider, type Review } from "@/lib/data/providers";
 import { DAY_NAMES, formatDate, useT } from "@/lib/i18n";
 import { cn, toISO, useProvider, useProviders } from "@/lib/hooks";
-import { addReview, recordClick, useStore } from "@/lib/store";
+import { addReview, useStore } from "@/lib/store";
+import { WhatsAppButton } from "@/components/whatsapp-button";
 import { AudioSnippet } from "@/components/audio-snippet";
 import { AvailabilityTag, Breadcrumbs, FavoriteButton, MonthCalendar, ProviderCard } from "@/components/catalog";
 import { Button, Card, Container, Field, Stars, Toast, VerifiedBadge, buttonClass, inputClass } from "@/components/ui";
@@ -34,11 +35,18 @@ export function ProfileView({ base }: { base: Provider }) {
     return () => clearTimeout(id);
   }, [toast]);
 
-  // Demo: los números de los proveedores son ficticios, así que el botón no abre WhatsApp (podría escribirle a un desconocido).
-  const onWhatsApp = () => {
-    recordClick(p.id);
-    setToast(t("profile.clickedNote", { name: p.name }));
-  };
+  const onSample = () => setToast(t("profile.clickedNote", { name: p.name }));
+
+  // En celular, la barra fija aparece cuando la tarjeta de contacto no está a la vista.
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [cardVisible, setCardVisible] = useState(false);
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setCardVisible(e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const contactCard = (
     <Card className="p-6 shadow-card">
@@ -62,10 +70,10 @@ export function ProfileView({ base }: { base: Provider }) {
         </div>
       ) : (
         <>
-          <button type="button" onClick={onWhatsApp} className={buttonClass("whatsapp", "lg", "w-full mt-5 text-[17px] cursor-pointer")}>
+          <WhatsAppButton p={p} date={date} onSample={onSample} className={buttonClass("whatsapp", "lg", "w-full mt-5 text-[17px]")}>
             <WhatsAppGlyph size={21} />
             {t("profile.whatsapp")}
-          </button>
+          </WhatsAppButton>
           <p className="mt-3.5 text-[13px] leading-relaxed text-tinta-suave">{t("profile.whatsappNote")}</p>
         </>
       )}
@@ -155,7 +163,7 @@ export function ProfileView({ base }: { base: Provider }) {
             )}
 
             {/* En móvil, la tarjeta de contacto sube aquí */}
-            <div className="lg:hidden mt-8">{contactCard}</div>
+            <div ref={cardRef} className="lg:hidden mt-8">{contactCard}</div>
 
             <h2 className="mt-10 mb-3.5 text-[22px] font-semibold tracking-[-0.01em]">{t("profile.services")}</h2>
             <div className="flex flex-wrap gap-2">
@@ -227,6 +235,16 @@ export function ProfileView({ base }: { base: Provider }) {
             </div>
           </Container>
         </section>
+      )}
+
+      {/* `sticky`, no `fixed`: al llegar al final descansa arriba del pie de página y no tapa nada. */}
+      {!paused && (
+        <div inert={cardVisible} className={cn("lg:hidden sticky bottom-0 z-40 border-t border-borde-card bg-crema/95 backdrop-blur px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] transition-opacity", cardVisible ? "opacity-0" : "opacity-100")}>
+          <WhatsAppButton p={p} date={date} onSample={onSample} className={buttonClass("whatsapp", "md", "w-full")}>
+            <WhatsAppGlyph size={19} />
+            {t("profile.whatsapp")}
+          </WhatsAppButton>
+        </div>
       )}
 
       {gallery !== null && <Gallery photos={p.photos} index={gallery} setIndex={setGallery} name={p.name} />}

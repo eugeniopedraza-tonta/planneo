@@ -4,13 +4,12 @@ import type { ResponseTime, ServiceHours } from "@/lib/data/providers";
 import { DAY_NAMES, formatDate, useT } from "@/lib/i18n";
 import { cn, formatPhone, phoneDigits, useFlash, waLink } from "@/lib/hooks";
 import { updateOverride } from "@/lib/store";
+import { SUGGESTED_MESSAGE as SUGGESTED, fillMessage, isSampleNumber } from "@/lib/whatsapp";
 import { SaveBar } from "@/components/dashboard";
 import { Button, Card, Chip, Field, Toast, buttonClass, inputClass } from "@/components/ui";
 import { WhatsAppGlyph } from "@/components/icons";
 import { useDemoProvider } from "../use-demo-provider";
 
-// Texto provisional: la versión final la decide Gus.
-const SUGGESTED = "Hola, {negocio}. Vi tu perfil en Planneo y me interesa cotizar un evento ({tipo_evento}, {fecha}).";
 const VARS = [["{negocio}", "cfg.varBusiness"], ["{tipo_evento}", "cfg.varEvent"], ["{fecha}", "cfg.varDate"]] as const;
 const HOURS = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, "0")}:00`);
 const DEFAULT_HOURS: ServiceHours = { days: [0, 1, 2, 3, 4, 5], from: "09:00", to: "19:00" };
@@ -20,7 +19,7 @@ type Draft = { phone: string; message: string; hours: ServiceHours; response: Re
 
 export default function ContactSettings() {
   const { t, lang } = useT();
-  const { base, p } = useDemoProvider();
+  const { p } = useDemoProvider();
   const saved: Draft = { phone: formatPhone(p.whatsapp), message: p.waMessage ?? SUGGESTED, hours: p.hours ?? DEFAULT_HOURS, response: p.responseTime ?? "sameDay" };
   const [d, setD] = useState<Draft>(saved);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -36,10 +35,9 @@ export default function ContactSettings() {
   };
 
   const sampleDate = formatDate(lang, `${new Date().getFullYear() + 1}-03-13`);
-  const text = d.message.replaceAll("{negocio}", p.name).replaceAll("{tipo_evento}", t("cfg.sampleEvent")).replaceAll("{fecha}", sampleDate);
+  const text = fillMessage(d.message, { business: p.name, event: t("cfg.sampleEvent"), date: sampleDate });
   // Los números de ejemplo podrían ser de alguien: el botón de prueba solo abre WhatsApp con un número propio ya guardado.
-  const isSample = phoneDigits(p.whatsapp) === phoneDigits(base.whatsapp);
-  const canTest = !isSample && !dirty;
+  const canTest = !isSampleNumber(p) && !dirty;
 
   const insert = (token: string) => {
     const el = area.current;

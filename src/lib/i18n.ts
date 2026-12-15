@@ -159,10 +159,6 @@ const dict = {
     es: "El mensaje va pre-escrito con el nombre del negocio. Sin crear cuenta y sin intermediarios: Planneo no se mete en la conversación.",
     en: "The message is pre-written with the business name. No account, no middlemen: Planneo stays out of the conversation.",
   },
-  "profile.whatsappMsg": {
-    es: "Hola {name}, los encontré en Planneo. Me interesa cotizar para mi evento.",
-    en: "Hi {name}, I found you on Planneo. I'd like a quote for my event.",
-  },
   "profile.moreInCategory": { es: "Ver más en esta categoría", en: "See more in this category" },
   "profile.since": { es: "En eventos desde {y}", en: "In events since {y}" },
   "profile.capacity": { es: "Hasta {n} invitados", en: "Up to {n} guests" },
@@ -293,7 +289,8 @@ const dict = {
   "panel.clicks": { es: "Clicks a WhatsApp", en: "WhatsApp clicks" },
   "panel.rating": { es: "Calificación", en: "Rating" },
   "panel.favorites": { es: "Veces guardado", en: "Times saved" },
-  "panel.vsLast": { es: "vs. semana pasada", en: "vs. last week" },
+  "panel.vsLast": { es: "vs. los 7 días anteriores", en: "vs. the previous 7 days" },
+  "panel.last7": { es: "últimos 7 días", en: "last 7 days" },
   "panel.weekly": { es: "Clicks a WhatsApp por semana", en: "WhatsApp clicks per week" },
   "panel.completeness": { es: "Tu perfil está al {n}%", en: "Your profile is {n}% complete" },
   "panel.todo": { es: "Para llegar al 100%", en: "To reach 100%" },
@@ -393,7 +390,7 @@ const dict = {
   "cfg.confirmText": { es: "Los mensajes nuevos llegarán a este número. Revisa que esté bien escrito.", en: "New messages will go to this number. Make sure it's right." },
   "cfg.confirmYes": { es: "Sí, cambiar número", en: "Yes, change number" },
   "cfg.message": { es: "Mensaje con el que te escriben", en: "Message clients send you" },
-  "cfg.messageHint": { es: "El cliente lo puede editar antes de enviarlo.", en: "Clients can edit it before sending." },
+  "cfg.messageHint": { es: "El cliente lo puede editar. Si no eligió fecha o tipo de evento, esa parte se quita.", en: "Clients can edit it. If they didn't pick a date or event type, that part is removed." },
   "cfg.insert": { es: "Insertar dato", en: "Insert detail" },
   "cfg.varBusiness": { es: "Nombre del negocio", en: "Business name" },
   "cfg.varDate": { es: "Fecha", en: "Date" },
@@ -466,8 +463,8 @@ const dict = {
   "admin.title": { es: "Panel de Planneo", en: "Planneo admin" },
   "admin.lead": { es: "El directorio de un vistazo. Métrica norte: clicks a WhatsApp.", en: "The directory at a glance. North-star metric: WhatsApp clicks." },
   "admin.activeProviders": { es: "Proveedores activos", en: "Active vendors" },
-  "admin.weekClicks": { es: "Clicks a WhatsApp (semana)", en: "WhatsApp clicks (week)" },
-  "admin.weekViews": { es: "Visitas a perfiles (semana)", en: "Profile views (week)" },
+  "admin.weekClicks": { es: "Clicks a WhatsApp", en: "WhatsApp clicks" },
+  "admin.weekViews": { es: "Visitas a perfiles", en: "Profile views" },
   "admin.pending": { es: "Solicitudes pendientes", en: "Pending requests" },
   "admin.goal": { es: "Meta 31 dic: 100 perfiles", en: "Goal Dec 31: 100 profiles" },
   "admin.byCategory": { es: "Proveedores por categoría", en: "Vendors by category" },
@@ -488,6 +485,7 @@ const dict = {
   "admin.submitted": { es: "Enviada el {d}", en: "Submitted {d}" },
   "admin.views": { es: "Visitas", en: "Views" },
   "admin.clicks": { es: "Clicks", en: "Clicks" },
+  "admin.clicks7": { es: "Clicks · 7 días", en: "Clicks · 7 days" },
   "admin.newProviders": { es: "Altas nuevas", en: "New vendors" },
   "admin.conversion": { es: "Visita → WhatsApp", en: "View → WhatsApp" },
   "admin.topProviders": { es: "Proveedores con más clicks", en: "Vendors with most clicks" },
@@ -508,6 +506,7 @@ const dict = {
   "auth.wrongRole": { es: "Tu cuenta no tiene acceso a esta sección.", en: "Your account can't access this section." },
 } satisfies Record<string, L>;
 
+export type L10nLang = Lang;
 export type Key = keyof typeof dict;
 
 export function translate(lang: Lang, key: Key, vars?: Record<string, string | number>) {

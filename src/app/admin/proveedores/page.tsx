@@ -4,12 +4,12 @@ import { useMemo, useState } from "react";
 import { getCategory } from "@/lib/data/catalog";
 import { PROVIDERS } from "@/lib/data/providers";
 import { useT } from "@/lib/i18n";
+import { last7 } from "@/lib/metrics";
 import { cn } from "@/lib/hooks";
 import { setProviderStatus, useStore, type ProviderStatus } from "@/lib/store";
 import { PageHead } from "@/components/dashboard";
 import { Button, Card, Toast, VerifiedBadge, inputClass } from "@/components/ui";
 import { Link as LinkIcon, Upload } from "@/components/icons";
-import { baseClicks } from "../mock";
 
 const STATUSES: ProviderStatus[] = ["published", "pending", "draft", "paused"];
 const DOT: Record<ProviderStatus, string> = { published: "bg-cian", pending: "bg-borde-input", draft: "bg-crema-hundido border border-borde-input", paused: "bg-tinta-suave" };
@@ -17,7 +17,7 @@ const DOT: Record<ProviderStatus, string> = { published: "bg-cian", pending: "bg
 export default function AdminProviders() {
   const { t, l } = useT();
   const status = useStore((s) => s.providerStatus);
-  const clicks = useStore((s) => s.clicks);
+  const clickLog = useStore((s) => s.clickLog);
   const overrides = useStore((s) => s.overrides);
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<ProviderStatus | "">("");
@@ -54,7 +54,7 @@ export default function AdminProviders() {
               <th className="px-5 py-3.5 font-semibold">{t("admin.providers")}</th>
               <th className="px-3 py-3.5 font-semibold">{t("favs.category")}</th>
               <th className="px-3 py-3.5 font-semibold">{t("favs.zone")}</th>
-              <th className="px-3 py-3.5 font-semibold text-right">{t("admin.clicks")}</th>
+              <th className="px-3 py-3.5 font-semibold text-right">{t("admin.clicks7")}</th>
               <th className="px-3 py-3.5 font-semibold">{t("admin.status")}</th>
               <th className="px-5 py-3.5 font-semibold text-right">{t("admin.actions")}</th>
             </tr>
@@ -76,7 +76,7 @@ export default function AdminProviders() {
                   </td>
                   <td className="px-3 py-3 text-tinta-suave">{l(getCategory(p.category)!.short)}</td>
                   <td className="px-3 py-3 text-tinta-suave">{p.zone}</td>
-                  <td className="px-3 py-3 text-right font-semibold tabular-nums">{baseClicks(p.id) + (clicks[p.id] ?? 0)}</td>
+                  <td className="px-3 py-3 text-right font-semibold tabular-nums">{last7(p.id, clickLog)}</td>
                   <td className="px-3 py-3">
                     <label className="inline-flex items-center gap-2">
                       <span className={cn("size-2.5 rounded-full", DOT[st])} aria-hidden="true" />

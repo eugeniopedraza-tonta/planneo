@@ -46,6 +46,9 @@ export type Pause = { reason: PauseReason; until: string };
 /** Datos privados de la cuenta: nunca se muestran en el perfil público. */
 export type Account = { email?: string; contactName?: string; contactPhone?: string };
 
+/** Click anónimo a WhatsApp: proveedor, momento (ms) y página de origen. Sin datos del cliente. */
+export type Click = { id: string; at: number; from: string };
+
 export type State = {
   lang: Lang;
   session: { email: string; role: Role; providerId?: string } | null;
@@ -57,7 +60,7 @@ export type State = {
   providerStatus: Record<string, ProviderStatus>;
   pauses: Record<string, Pause>;
   accounts: Record<string, Account>;
-  clicks: Record<string, number>;
+  clickLog: Click[];
   registered: { business: string; email: string } | null;
 };
 
@@ -73,7 +76,7 @@ const initial: State = {
   providerStatus: {},
   pauses: {},
   accounts: {},
-  clicks: {},
+  clickLog: [],
   registered: null,
 };
 
@@ -189,7 +192,8 @@ export const updateAccount = (id: string, patch: Account) =>
     session: s.session && patch.email ? { ...s.session, email: patch.email } : s.session,
   }));
 
-export const recordClick = (id: string) =>
-  setState((s) => ({ ...s, clicks: { ...s.clicks, [id]: (s.clicks[id] ?? 0) + 1 } }));
+// Provisional: se guarda en el navegador. Con base de datos, aquí se llama al servidor (decide Pedraza).
+export const recordClick = (id: string, from: string) =>
+  setState((s) => ({ ...s, clickLog: [...s.clickLog.slice(-999), { id, at: Date.now(), from }] }));
 
 export const setRegistered = (r: State["registered"]) => setState((s) => ({ ...s, registered: r }));

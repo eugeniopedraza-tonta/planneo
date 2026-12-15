@@ -1,8 +1,8 @@
 "use client";
 import NextLink from "next/link";
-import { PROVIDER_WEEKLY } from "@/lib/data/admin";
 import { ratingOf } from "@/lib/data/providers";
 import { formatDate, useT } from "@/lib/i18n";
+import { pctChange, weekly as weeklyFor } from "@/lib/metrics";
 import { BarChart, PageHead, StatCard } from "@/components/dashboard";
 import { Card, Stars } from "@/components/ui";
 import { ArrowRight, Check } from "@/components/icons";
@@ -10,12 +10,11 @@ import { useDemoProvider } from "./use-demo-provider";
 
 export default function PanelHome() {
   const { t, l, lang } = useT();
-  const { p, clicks } = useDemoProvider();
+  const { p, clickLog } = useDemoProvider();
   const r = ratingOf(p.reviews);
-  const weekly = PROVIDER_WEEKLY.map((w, i) => (i === PROVIDER_WEEKLY.length - 1 ? { ...w, clicks: w.clicks + clicks } : w));
+  const weekly = weeklyFor([p.id], clickLog, lang);
   const last = weekly[weekly.length - 1];
   const prev = weekly[weekly.length - 2];
-  const pct = (a: number, b: number) => Math.round(((a - b) / b) * 100);
   const pendingReplies = p.reviews.filter((rv) => !rv.reply).length;
   const completeness = Math.min(100, 60 + p.photos.length * 5 + (pendingReplies ? 0 : 10));
 
@@ -23,8 +22,8 @@ export default function PanelHome() {
     <>
       <PageHead title={t("panel.hello", { name: p.name })} lead={t("panel.helloLead")} />
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-        <StatCard label={t("panel.views")} value={last.views} delta={pct(last.views, prev.views)} />
-        <StatCard label={t("panel.clicks")} value={last.clicks} delta={pct(last.clicks, prev.clicks)} />
+        <StatCard label={t("panel.views")} value={last.views} note={t("panel.last7")} delta={pctChange(last.views, prev.views)} />
+        <StatCard label={t("panel.clicks")} value={last.clicks} note={t("panel.last7")} delta={pctChange(last.clicks, prev.clicks)} />
         <StatCard label={t("panel.rating")} value={r.avg.toFixed(1)} note={t("card.reviews", { n: r.count })} />
         <StatCard label={t("panel.favorites")} value={38} note={lang === "es" ? "en los últimos 30 días" : "in the last 30 days"} />
       </div>

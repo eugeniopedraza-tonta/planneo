@@ -5,9 +5,10 @@ import { EVENT_TYPES, PRICE_LABEL, getCategory } from "@/lib/data/catalog";
 import { dayStatus, ratingOf } from "@/lib/data/providers";
 import { useT } from "@/lib/i18n";
 import { cn, toISO, useProviders } from "@/lib/hooks";
-import { recordClick, toggleFavorite, useStore } from "@/lib/store";
+import { toggleFavorite, useStore } from "@/lib/store";
 import { AvailabilityTag, Breadcrumbs, ProviderCard } from "@/components/catalog";
 import { ButtonLink, Card, Container, Stars, Toast, VerifiedBadge, buttonClass, inputClass } from "@/components/ui";
+import { WhatsAppButton } from "@/components/whatsapp-button";
 import { Heart, WhatsAppGlyph, X } from "@/components/icons";
 
 export default function FavoritesPage() {
@@ -103,9 +104,9 @@ export default function FavoritesPage() {
                     <Row label={t("favs.contact")}>
                       {favs.map((p) => (
                         <Cell key={p.id}>
-                          <button type="button" onClick={() => { recordClick(p.id); setToast(t("profile.clickedNote", { name: p.name })); }} className={buttonClass("whatsapp", "sm", "w-full cursor-pointer")}>
+                          <WhatsAppButton p={p} date={date} onSample={() => setToast(t("profile.clickedNote", { name: p.name }))} className={buttonClass("whatsapp", "sm", "w-full")}>
                             <WhatsAppGlyph size={16} /> WhatsApp
-                          </button>
+                          </WhatsAppButton>
                         </Cell>
                       ))}
                     </Row>
