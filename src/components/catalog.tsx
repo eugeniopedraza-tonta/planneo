@@ -6,7 +6,8 @@ import { EVENT_TYPES, PRICE_LABEL, ZONES, getCategory } from "@/lib/data/catalog
 import { dayStatus, ratingOf, type DayStatus, type Provider } from "@/lib/data/providers";
 import { formatShortDate, monthName, useT } from "@/lib/i18n";
 import { REVIEWS } from "@/lib/flags";
-import { cn, toISO } from "@/lib/hooks";
+import { cn, useToday } from "@/lib/hooks";
+import { DateField } from "./date-field";
 import { toggleFavorite, useStore } from "@/lib/store";
 import { Stars, VerifiedBadge, buttonClass } from "./ui";
 import { ChevronLeft, ChevronRight, Heart, MapPin, Music, Search } from "./icons";
@@ -102,30 +103,30 @@ export function SearchBar({ compact }: { compact?: boolean }) {
   const label = "block text-xs font-semibold text-tinta-suave mb-1";
   const bare = "w-full bg-transparent border-0 outline-none text-base text-tinta min-h-7 focus-visible:outline-none";
   return (
-    <form onSubmit={submit} role="search" className={cn("bg-superficie border border-borde-card rounded-[24px] p-3 shadow-card w-full", compact ? "flex flex-col gap-2.5" : "flex flex-col md:flex-row md:items-end gap-2 md:gap-0")}>
-      <div className={cn(cell, "md:flex-[2]")}>
+    <form onSubmit={submit} role="search" className={cn("bg-superficie border border-borde-card rounded-[24px] p-3 shadow-card w-full", compact ? "flex flex-col gap-2.5" : "flex flex-col md:grid md:grid-cols-2 lg:flex lg:flex-row lg:items-end gap-2 lg:gap-0")}>
+      <div className={cn(cell, "lg:flex-[2]")}>
         <label htmlFor="sb-q" className={label}>{t("search.what")}</label>
         <input id="sb-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search.placeholder")} className={bare} />
       </div>
-      <div className={cn(cell, "md:flex-1 md:border-l border-borde-card border-t md:border-t-0 pt-2.5 md:pt-1.5")}>
+      <div className={cn(cell, "lg:flex-1 lg:border-l border-borde-card border-t md:border-t-0 pt-2.5 md:pt-1.5")}>
         <label htmlFor="sb-ev" className={label}>{t("search.event")}</label>
         <select id="sb-ev" value={ev} onChange={(e) => setEv(e.target.value)} className={bare}>
           <option value="">{t("search.anyEvent")}</option>
           {EVENT_TYPES.map((e) => <option key={e.slug} value={e.slug}>{l(e.name)}</option>)}
         </select>
       </div>
-      <div className={cn(cell, "md:flex-1 md:border-l border-borde-card border-t md:border-t-0 pt-2.5 md:pt-1.5")}>
+      <div className={cn(cell, "lg:flex-1 lg:border-l border-borde-card border-t md:border-t-0 pt-2.5 md:pt-1.5")}>
         <label htmlFor="sb-zo" className={label}>{t("search.zone")}</label>
         <select id="sb-zo" value={zone} onChange={(e) => setZone(e.target.value)} className={bare}>
           <option value="">{t("search.anyZone")}</option>
           {ZONES.map((z) => <option key={z} value={z}>{z}</option>)}
         </select>
       </div>
-      <div className={cn(cell, "md:flex-1 md:border-l border-borde-card border-t md:border-t-0 pt-2.5 md:pt-1.5")}>
+      <div className={cn(cell, "lg:flex-1 lg:border-l border-borde-card border-t md:border-t-0 pt-2.5 md:pt-1.5")}>
         <label htmlFor="sb-da" className={label}>{t("search.date")}</label>
-        <input id="sb-da" type="date" value={date} min={toISO(new Date())} onChange={(e) => setDate(e.target.value)} className={bare} />
+        <DateField id="sb-da" bare align="right" value={date} onChange={setDate} />
       </div>
-      <button type="submit" className={buttonClass("signal", "lg", "md:ml-2 h-14")}>
+      <button type="submit" className={buttonClass("signal", "lg", "md:col-span-2 lg:ml-2 h-14")}>
         <Search size={18} />
         {t("search.button")}
       </button>
@@ -134,13 +135,22 @@ export function SearchBar({ compact }: { compact?: boolean }) {
 }
 
 /** Calendario mensual. En modo lectura muestra estados; en modo edición permite ciclar el estado de cada día. `months` muestra varios meses lado a lado. */
-export function MonthCalendar({
+export function MonthCalendar(props: Omit<Parameters<typeof Months>[0], "todayISO">) {
+  const today = useToday();
+  // Reserva el alto mientras se conoce la fecha, para que la página no brinque.
+  if (!today) return <div className="min-h-[380px]" aria-hidden="true" />;
+  return <Months {...props} todayISO={today} />;
+}
+
+function Months({
+  todayISO,
   statusOf,
   onToggle,
   selected,
   onSelect,
   months = 1,
 }: {
+  todayISO: string;
   statusOf: (iso: string) => DayStatus;
   onToggle?: (iso: string) => void;
   selected?: string;
@@ -148,13 +158,12 @@ export function MonthCalendar({
   months?: number;
 }) {
   const { t, lang } = useT();
-  const today = new Date();
-  const [cursor, setCursor] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
+  const [ty, tm] = todayISO.split("-").map(Number);
+  const [cursor, setCursor] = useState(() => new Date(ty, tm - 1, 1));
   const y = cursor.getFullYear();
   const m = cursor.getMonth();
-  const todayISO = toISO(today);
   const weekdays = lang === "es" ? ["L", "M", "M", "J", "V", "S", "D"] : ["M", "T", "W", "T", "F", "S", "S"];
-  const canPrev = y > today.getFullYear() || m > today.getMonth();
+  const canPrev = y > ty || m > tm - 1;
   const style: Record<DayStatus, string> = {
     available: "bg-cian-tinte text-tinta",
     tentative: "bg-superficie text-tinta border border-dashed border-borde-input",
@@ -192,7 +201,7 @@ export function MonthCalendar({
                 {weekdays.map((w, i) => <span key={i} className="text-xs font-semibold text-tinta-suave py-1">{w}</span>)}
                 {Array.from({ length: first }, (_, i) => <span key={`e${i}`} />)}
                 {Array.from({ length: days }, (_, i) => {
-                  const iso = toISO(new Date(yy, mm, i + 1));
+                  const iso = `${yy}-${String(mm + 1).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}`;
                   const past = iso < todayISO;
                   const st = statusOf(iso);
                   const interactive = !past && (onToggle || onSelect);

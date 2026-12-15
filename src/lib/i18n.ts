@@ -76,7 +76,7 @@ const dict = {
   "cat.searchPh": { es: "Nombre, servicio…", en: "Name, service…" },
   "cat.price": { es: "Rango de precio", en: "Price range" },
   "cat.eventDate": { es: "Fecha del evento", en: "Event date" },
-  "cat.onlyAvailable": { es: "Solo disponibles en esa fecha", en: "Only available on that date" },
+  "cat.onlyAvailable": { es: "Quitamos a quienes ya están ocupados ese día. Los “por confirmar” sí aparecen.", en: "We hide vendors already booked that day. “Tentative” ones still show." },
   "cat.verifiedOnly": { es: "Solo verificados", en: "Verified only" },
   "cat.clear": { es: "Limpiar filtros", en: "Clear filters" },
   "cat.results": { es: "Ver resultados", en: "Show results" },
@@ -94,6 +94,7 @@ const dict = {
   "ex.categories": { es: "Servicios", en: "Services" },
   "ex.all": { es: "Todos los servicios", en: "All services" },
   "ex.allIntro": { es: "Todo lo que necesitas para tu evento, de salón a invitaciones. Elige un servicio para ver sus especialidades.", en: "Everything for your event, from venue to invitations. Pick a service to see its specialties." },
+  "ex.verifiedOne": { es: "1 verificado", en: "1 verified" },
   "ex.verified": { es: "{n} verificados", en: "{n} verified" },
   "ex.subAll": { es: "Todo", en: "All" },
   "ex.anyPrice": { es: "Cualquier precio", en: "Any price" },
@@ -456,6 +457,14 @@ const dict = {
   "profile.pausedTitle": { es: "No recibe mensajes por ahora", en: "Not taking messages right now" },
   "profile.pausedText": { es: "Este proveedor pausó su perfil. Puedes guardarlo o ver opciones parecidas.", en: "This vendor paused their profile. Save it or check similar options." },
   "profile.pausedUntil": { es: "Vuelve el {d}.", en: "Back on {d}." },
+
+  // Fecha y página no encontrada
+  "date.placeholder": { es: "dd/mm/aaaa", en: "dd/mm/yyyy" },
+  "date.open": { es: "Abrir calendario", en: "Open calendar" },
+  "date.invalid": { es: "Escribe una fecha válida, de hoy en adelante.", en: "Enter a valid date, from today on." },
+  "nf.title": { es: "No encontramos esta página", en: "We couldn't find this page" },
+  "nf.lead": { es: "Puede que el proveedor haya cambiado de dirección o que el enlace esté incompleto. Búscalo aquí o entra al catálogo.", en: "The vendor may have moved or the link may be incomplete. Search here or open the catalog." },
+  "panel.testimonials": { es: "Lo que dicen tus clientes", en: "What your clients say" },
 
   // Admin
   "admin.overview": { es: "Resumen", en: "Overview" },

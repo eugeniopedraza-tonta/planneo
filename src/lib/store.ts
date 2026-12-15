@@ -2,6 +2,7 @@
 // Estado mock persistido en localStorage. Sin backend: sirve para que la demo "se sienta real"
 // (favoritos, sesión, ediciones del panel, reseñas nuevas, decisiones del admin, clicks a WhatsApp).
 import { useSyncExternalStore } from "react";
+import { todayISO } from "./date";
 import type { EventTypeSlug, L, Zone } from "./data/catalog";
 import type { AudioClip, Faq, Package, Review, ServiceHours, ResponseTime } from "./data/providers";
 import type { RequestStatus } from "./data/admin";
@@ -86,8 +87,7 @@ const listeners = new Set<() => void>();
 
 /** Reactiva los perfiles cuya pausa ya venció. */
 function resumeExpired(s: State): State {
-  const now = new Date();
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const today = todayISO();
   const due = Object.keys(s.pauses).filter((id) => s.pauses[id].until && s.pauses[id].until <= today);
   if (!due.length) return s;
   const pauses = { ...s.pauses };

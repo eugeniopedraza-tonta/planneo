@@ -1,8 +1,9 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { clsx, type ClassValue } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 import { PROVIDERS, type Provider, type Review } from "./data/providers";
+import { todayISO } from "./date";
 import { useStore, type ProviderOverride, type State } from "./store";
 import type { Zone } from "./data/catalog";
 
@@ -96,8 +97,9 @@ export function useFlash(ms = 3200) {
   return [msg, useCallback((m: string | null) => setMsg(m), [])] as const;
 }
 
-export function toISO(d: Date) {
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${m}-${day}`;
-}
+const noSubscribe = () => () => {};
+/**
+ * Hoy en Monterrey, o null mientras se sirve el HTML. Las páginas son estáticas: calcular la fecha en el render
+ * dejaba fijo el día en que se publicó el sitio.
+ */
+export const useToday = () => useSyncExternalStore<string | null>(noSubscribe, () => todayISO(), () => null);

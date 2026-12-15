@@ -2,9 +2,11 @@
 import NextLink from "next/link";
 import { useState } from "react";
 import { formatDate, useT } from "@/lib/i18n";
-import { toISO, useFlash } from "@/lib/hooks";
+import { addDays, todayISO } from "@/lib/date";
+import { useFlash } from "@/lib/hooks";
 import { pauseProvider, resumeProvider, useStore, type PauseReason } from "@/lib/store";
-import { Button, Card, Chip, Field, Toast, buttonClass, inputClass } from "@/components/ui";
+import { DateField } from "@/components/date-field";
+import { Button, Card, Chip, Field, Toast, buttonClass } from "@/components/ui";
 import { Clock, Eye, Pause } from "@/components/icons";
 import { useDemoProvider } from "../../use-demo-provider";
 
@@ -21,8 +23,7 @@ export default function VisibilitySettings() {
   const [error, setError] = useState("");
   const [toast, flash] = useFlash();
 
-  const now = new Date();
-  const tomorrow = toISO(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+  const tomorrow = addDays(todayISO(), 1);
   const paused = status === "paused";
   const live = status === "published";
 
@@ -82,7 +83,7 @@ export default function VisibilitySettings() {
               {onDate && (
                 <div className="mt-4 max-w-[240px]">
                   <Field label={t("cfg.untilLabel")} htmlFor="vs-until" error={error}>
-                    <input id="vs-until" type="date" min={tomorrow} value={until} onChange={(e) => { setUntil(e.target.value); setError(""); }} className={inputClass} />
+                    <DateField id="vs-until" min={tomorrow} value={until} invalid={!!error} onChange={(v) => { setUntil(v); setError(""); }} />
                   </Field>
                 </div>
               )}

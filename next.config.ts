@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
       { source: "/salones", destination: "/lugares", statusCode: 301 },
       { source: "/proveedores", destination: "/catalogo", statusCode: 301 },
       { source: "/buscar", destination: "/catalogo", statusCode: 301 },
+      // Reseñas apagadas (ver src/lib/flags.ts): los enlaces viejos van al resumen.
+      ...(process.env.NEXT_PUBLIC_FEATURE_REVIEWS === "on" ? [] : [{ source: "/panel/resenas", destination: "/panel", permanent: false }]),
     ];
   },
 };

@@ -1,7 +1,8 @@
 "use client";
 import { dayStatus, type DayStatus } from "@/lib/data/providers";
 import { formatDate, useT } from "@/lib/i18n";
-import { cn, toISO } from "@/lib/hooks";
+import { addDays, todayISO } from "@/lib/date";
+import { cn } from "@/lib/hooks";
 import { updateOverride } from "@/lib/store";
 import { PageHead } from "@/components/dashboard";
 import { MonthCalendar } from "@/components/catalog";
@@ -18,8 +19,7 @@ export default function PanelAvailability() {
   const setDay = (iso: string, st: DayStatus) => updateOverride(p.id, { days: { ...days, [iso]: st } });
 
   // Próximos 60 días: fechas apartadas o por confirmar, y conteos.
-  const today = new Date();
-  const next = Array.from({ length: 60 }, (_, i) => toISO(new Date(today.getFullYear(), today.getMonth(), today.getDate() + i)));
+  const next = Array.from({ length: 60 }, (_, i) => addDays(todayISO(), i));
   const committed = next.filter((iso) => statusOf(iso) !== "available");
   const counts = { available: next.length - committed.length, tentative: committed.filter((d) => statusOf(d) === "tentative").length, booked: committed.filter((d) => statusOf(d) === "booked").length };
 

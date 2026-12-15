@@ -18,7 +18,7 @@ export function Logo({ size = "md" }: { size?: "sm" | "md" }) {
   );
 }
 
-export function LangToggle({ className }: { className?: string }) {
+export function LangToggle({ className, onPick }: { className?: string; onPick?: () => void }) {
   const { lang, t } = useT();
   return (
     <div role="group" aria-label={t("nav.lang")} className={cn("inline-flex items-center rounded-full border border-borde-card bg-superficie p-0.5 text-[13px] font-semibold", className)}>
@@ -26,7 +26,10 @@ export function LangToggle({ className }: { className?: string }) {
         <button
           key={l}
           type="button"
-          onClick={() => setLang(l)}
+          onClick={() => {
+            setLang(l);
+            onPick?.();
+          }}
           aria-pressed={lang === l}
           className={cn("min-w-10 min-h-9 px-2.5 rounded-full uppercase cursor-pointer transition-colors", lang === l ? "bg-tinta text-white" : "text-tinta-suave hover:text-tinta")}
         >
@@ -135,7 +138,7 @@ export function Header() {
                 <ButtonLink href="/registrarme" className="mt-2">{t("nav.publish")}</ButtonLink>
               </>
             )}
-            <LangToggle className="mt-4 self-start" />
+            <LangToggle className="mt-4 self-start" onPick={() => setOpen(false)} />
           </Container>
         </div>
       )}

@@ -5,10 +5,12 @@ import { EVENT_TYPES, PRICE_LABEL, getCategory } from "@/lib/data/catalog";
 import { dayStatus, ratingOf, type Provider, type Review } from "@/lib/data/providers";
 import { REVIEWS } from "@/lib/flags";
 import { DAY_NAMES, formatDate, useT } from "@/lib/i18n";
-import { cn, toISO, useProvider, useProviders } from "@/lib/hooks";
+import { todayISO } from "@/lib/date";
+import { cn, useProvider, useProviders } from "@/lib/hooks";
 import { addReview, useStore } from "@/lib/store";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { AudioSnippet } from "@/components/audio-snippet";
+import { DateField } from "@/components/date-field";
 import { AvailabilityTag, Breadcrumbs, FavoriteButton, MonthCalendar, ProviderCard } from "@/components/catalog";
 import { Button, Card, Container, Field, Stars, Toast, VerifiedBadge, buttonClass, inputClass } from "@/components/ui";
 import { Calendar, ChevronLeft, ChevronRight, Clock, Globe, Instagram, Link as LinkIcon, MapPin, Star, Users, WhatsAppGlyph, X } from "@/components/icons";
@@ -61,7 +63,7 @@ export function ProfileView({ base }: { base: Provider }) {
       <div className="h-px bg-borde-card my-5" />
       <div>
         <label htmlFor="pf-date" className="block text-[13px] font-semibold text-tinta-suave mb-1.5">{t("profile.checkDate")}</label>
-        <input id="pf-date" type="date" min={toISO(new Date())} value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
+        <DateField id="pf-date" value={date} onChange={setDate} />
         {date && <div className="mt-2"><AvailabilityTag status={statusOf(date)} date={date} /></div>}
       </div>
       {paused ? (
@@ -86,10 +88,10 @@ export function ProfileView({ base }: { base: Provider }) {
         )}
         <span className="flex gap-2.5 items-start"><Calendar size={18} className="shrink-0 text-tinta" />{t("profile.since", { y: p.since })}</span>
         {p.capacity && <span className="flex gap-2.5 items-start"><Users size={18} className="shrink-0 text-tinta" />{t("profile.capacity", { n: p.capacity })}</span>}
-        {/* Demo: sin enlace, la cuenta podría existir y ser de otro negocio. */}
-        {p.instagram && <span className="flex gap-2.5 items-start"><Instagram size={18} className="shrink-0 text-tinta" />@{p.instagram}</span>}
-        {[p.facebook && `Facebook: ${p.facebook}`, p.tiktok && `TikTok: @${p.tiktok}`, p.website].filter(Boolean).map((x) => (
-          <span key={x} className="flex gap-2.5 items-start break-all"><Globe size={18} className="shrink-0 text-tinta" />{x}</span>
+        {/* Las cuentas de ejemplo van sin enlace: podrían existir y ser de otro negocio. */}
+        {p.instagram && <span className="flex gap-2.5 items-start"><Instagram size={18} className="shrink-0 text-tinta" />{p.instagram === base.instagram ? `@${p.instagram}` : <SocialLink href={`https://www.instagram.com/${p.instagram}`}>@{p.instagram}</SocialLink>}</span>}
+        {([["Facebook", p.facebook && `https://www.facebook.com/${p.facebook}`], ["TikTok", p.tiktok && `https://www.tiktok.com/@${p.tiktok}`], [p.website, p.website && `https://${p.website}`]] as const).map(([label, href]) => href && (
+          <span key={href} className="flex gap-2.5 items-start break-all"><Globe size={18} className="shrink-0 text-tinta" /><SocialLink href={href}>{label}</SocialLink></span>
         ))}
       </div>
       <div className="mt-5 flex gap-2">
@@ -115,7 +117,7 @@ export function ProfileView({ base }: { base: Provider }) {
         <Container>
           <Breadcrumbs items={[{ href: "/", label: t("nav.home") }, { href: `/${cat.slug}`, label: l(cat.name) }, { label: p.name }]} />
           {/* Galería */}
-          <div className="mt-4 grid grid-cols-2 md:grid-cols-4 grid-rows-[200px_120px] md:grid-rows-[190px_190px] gap-2.5 md:gap-3">
+          <div className="relative mt-4 grid grid-cols-2 md:grid-cols-4 grid-rows-[200px_120px] md:grid-rows-[190px_190px] gap-2.5 md:gap-3">
             {p.photos.slice(0, 5).map((src, i) => (
               <button
                 key={src + i}
@@ -126,11 +128,11 @@ export function ProfileView({ base }: { base: Provider }) {
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={src} alt="" className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
-                {i === Math.min(p.photos.length, 5) - 1 && p.photos.length > 1 && (
-                  <span className="absolute bottom-3 right-3 bg-superficie/95 text-tinta text-[13px] font-semibold px-3 py-1.5 rounded-full">{t("profile.photos", { n: p.photos.length })}</span>
-                )}
               </button>
             ))}
+            {p.photos.length > 1 && (
+              <button type="button" onClick={() => setGallery(0)} className="absolute bottom-3 right-3 min-h-10 bg-superficie/95 text-tinta text-[13px] font-semibold px-3.5 rounded-full shadow-sm hover:bg-superficie cursor-pointer">{t("profile.photos", { n: p.photos.length })}</button>
+            )}
           </div>
         </Container>
       </section>
@@ -254,6 +256,10 @@ export function ProfileView({ base }: { base: Provider }) {
   );
 }
 
+function SocialLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="font-medium text-cian-profundo hover:text-tinta underline underline-offset-2">{children}</a>;
+}
+
 function Reviews({ provider: p, writing, setWriting, onPosted }: { provider: Provider; writing: boolean; setWriting: (v: boolean) => void; onPosted: () => void }) {
   const { t, l, lang } = useT();
   const r = ratingOf(p.reviews);
@@ -275,7 +281,7 @@ function Reviews({ provider: p, writing, setWriting, onPosted }: { provider: Pro
     setErrors(errs);
     if (Object.keys(errs).length) return;
     const et = EVENT_TYPES.find((x) => x.slug === ev)!;
-    const review: Review = { id: `${p.id}-u${Date.now()}`, author: name.trim(), rating, date: toISO(new Date()), event: et.name, text: text.trim() };
+    const review: Review = { id: `${p.id}-u${Date.now()}`, author: name.trim(), rating, date: todayISO(), event: et.name, text: text.trim() };
     addReview(p.id, review);
     setName("");
     setRating(0);

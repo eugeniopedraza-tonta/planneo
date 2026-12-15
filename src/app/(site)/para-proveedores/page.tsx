@@ -43,7 +43,7 @@ export default function ForProvidersPage() {
                 {REVIEWS && <div className="mt-2"><Stars value={4.7} size={14} showValue count={6} /></div>}
               </div>
             </div>
-            <div className="absolute top-6 -right-3 sm:-right-8 bg-superficie border border-borde-card rounded-[20px] p-4 shadow-card w-[220px]">
+            <div className="absolute top-6 right-3 sm:-right-8 bg-superficie border border-borde-card rounded-[20px] p-4 shadow-card w-[220px]">
               <p className="text-xs font-semibold text-tinta-suave">{t("panel.clicks")}</p>
               <p className="mt-1 text-2xl font-bold">12 <span className="text-sm font-semibold text-cian-profundo">+9%</span></p>
               <div className="mt-2 flex items-end gap-1 h-10">

@@ -13,7 +13,8 @@ import { getCategoryContent } from "@/content/categories";
 import { dayStatus, ratingOf, type Provider } from "@/lib/data/providers";
 import { formatShortDate, useT } from "@/lib/i18n";
 import { REVIEWS } from "@/lib/flags";
-import { cn, toISO, useProviders } from "@/lib/hooks";
+import { cn, useProviders } from "@/lib/hooks";
+import { DateField } from "./date-field";
 import { Breadcrumbs, ProviderCard } from "./catalog";
 import { Button, Card, Container, buttonClass, inputClass } from "./ui";
 import {
@@ -56,41 +57,66 @@ function slugFromPath(pathname: string): CategorySlug | undefined {
   return seg && getCategory(seg) ? (seg as CategorySlug) : undefined;
 }
 
+const parseTiers = (v: string | null) => ([1, 2, 3] as PriceTier[]).filter((x) => v?.split(",").includes(String(x)));
+const parseSort = (v: string | null): SortKey => (v === "priceAsc" || v === "priceDesc" || (REVIEWS && v === "rating") ? v : "relevance");
+
 export function CatalogExplorer() {
-  const { t, l } = useT();
+  const { t, l, lang } = useT();
   const pathname = usePathname();
   const params = useSearchParams();
   const all = useProviders();
   const category = slugFromPath(pathname);
   const cat = category ? getCategory(category) : undefined;
 
-  const [sub, setSub] = useState(params.get("sub") ?? "");
+  const [subPick, setSub] = useState(params.get("sub") ?? "");
+  // Una especialidad de otra categoría no filtra nada.
+  const sub = cat?.subs.some((s) => s.slug === subPick) ? subPick : "";
   const [q, setQ] = useState(params.get("q") ?? "");
   const [zone, setZone] = useState(params.get("zona") ?? "");
   const [ev, setEv] = useState(params.get("evento") ?? "");
-  const [tiers, setTiers] = useState<PriceTier[]>([]);
+  const [tiers, setTiers] = useState<PriceTier[]>(() => parseTiers(params.get("precio")));
   const [date, setDate] = useState(params.get("fecha") ?? "");
-  const [verified, setVerified] = useState(false);
-  const [sort, setSort] = useState<SortKey>("relevance");
+  const [verified, setVerified] = useState(params.get("verificados") === "1");
+  const [sort, setSort] = useState<SortKey>(() => parseSort(params.get("orden")));
   const [sheet, setSheet] = useState(false);
   const [listOpen, setListOpen] = useState(false);
 
-  // Al cambiar de servicio (incluye atrás/adelante del navegador) se limpia la especialidad.
-  const [lastCat, setLastCat] = useState(category);
-  if (lastCat !== category) {
-    setLastCat(category);
-    setSub("");
-  }
+  // Los filtros viven en la URL: se pueden compartir y sobreviven al botón Atrás.
+  const query = new URLSearchParams(
+    Object.entries({ q: q.trim(), sub, zona: zone, evento: ev, precio: [...tiers].sort().join(","), fecha: date, verificados: verified ? "1" : "", orden: sort === "relevance" ? "" : sort }).filter(([, v]) => v)
+  ).toString();
+  useEffect(() => {
+    const next = query ? `?${query}` : "";
+    // Se compara ya decodificado: "boda civil" puede venir como + o como %20.
+    if (new URLSearchParams(window.location.search).toString() !== query) window.history.replaceState(null, "", `${window.location.pathname}${next}`);
+  }, [query, pathname]);
+  useEffect(() => {
+    const restore = () => {
+      const sp = new URLSearchParams(window.location.search);
+      setQ(sp.get("q") ?? "");
+      setSub(sp.get("sub") ?? "");
+      setZone(sp.get("zona") ?? "");
+      setEv(sp.get("evento") ?? "");
+      setTiers(parseTiers(sp.get("precio")));
+      setDate(sp.get("fecha") ?? "");
+      setVerified(sp.get("verificados") === "1");
+      setSort(parseSort(sp.get("orden")));
+    };
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
 
   // El título de la pestaña sigue al servicio activo (pushState no vuelve a pedir metadata).
   useEffect(() => {
-    document.title = `${cat ? cat.heading.es : "Catálogo de proveedores"} · Planneo`;
-  }, [cat]);
+    document.title = `${cat ? cat.heading[lang] : lang === "es" ? "Catálogo de proveedores" : "Vendor catalog"} · Planneo`;
+  }, [cat, lang]);
 
   const choose = (slug?: CategorySlug) => {
     setListOpen(false);
     const href = slug ? `/${slug}` : "/catalogo";
-    if (href !== pathname) window.history.pushState(null, "", href);
+    if (href === pathname) return;
+    setSub("");
+    window.history.pushState(null, "", href);
   };
 
   const matches = (p: Provider, opts: { ignoreCategory?: boolean; ignoreSub?: boolean } = {}) => {
@@ -123,7 +149,7 @@ export function CatalogExplorer() {
 
   // Conteos por servicio y especialidad con los demás filtros aplicados, para que la lista diga la verdad.
   const countFor = (slug?: CategorySlug) => all.filter((p) => (!slug || p.category === slug) && matches(p, { ignoreCategory: true, ignoreSub: true })).length;
-  const subCount = (s: string) => all.filter((p) => p.category === category && p.sub === s && matches(p, { ignoreSub: true })).length;
+  const subCount = (c: CategorySlug, s: string) => all.filter((p) => p.category === c && p.sub === s && matches(p, { ignoreCategory: true, ignoreSub: true })).length;
 
   const clearAll = () => {
     setQ("");
@@ -181,7 +207,8 @@ export function CatalogExplorer() {
                     <div className="mt-3.5 flex flex-wrap gap-2" role="group" aria-label={l(c.name)}>
                       {[{ slug: "", name: { es: t("ex.subAll"), en: t("ex.subAll") } }, ...c.subs].map((s) => {
                         const on = sub === s.slug;
-                        const n = s.slug ? subCount(s.slug) : undefined;
+                        const n = s.slug ? subCount(c.slug, s.slug) : undefined;
+                        if (n === 0 && !on) return null; // sin proveedores: no ofrecer un filtro vacío
                         return (
                           <button
                             key={s.slug || "all"}
@@ -253,7 +280,7 @@ export function CatalogExplorer() {
               <div className={cn("lg:block border-t border-borde-card mt-3 lg:mt-0", listOpen ? "block" : "hidden")}>{list}</div>
               {cat && !listOpen && (
                 <div className="lg:hidden mt-3 -mx-4 px-4 flex gap-2 overflow-x-auto [scrollbar-width:none]" role="group" aria-label={l(cat.name)}>
-                  {[{ slug: "", name: { es: t("ex.subAll"), en: t("ex.subAll") } }, ...cat.subs].map((s) => (
+                  {[{ slug: "", name: { es: t("ex.subAll"), en: t("ex.subAll") } }, ...cat.subs].filter((s) => !s.slug || s.slug === sub || subCount(cat.slug, s.slug) > 0).map((s) => (
                     <button key={s.slug || "all"} type="button" aria-pressed={sub === s.slug} onClick={() => setSub(s.slug)} className={cn("shrink-0 min-h-10 px-3.5 rounded-full border text-sm cursor-pointer", sub === s.slug ? "bg-tinta border-tinta text-white font-semibold" : "bg-superficie border-borde-card text-tinta")}>
                       {l(s.name)}
                     </button>
@@ -272,7 +299,7 @@ export function CatalogExplorer() {
                   <h2 className="text-[24px] sm:text-[28px] font-bold tracking-[-0.02em] leading-tight">{activeSub ? l(activeSub.name) : cat ? l(cat.name) : t("ex.all")}</h2>
                   <p className="mt-2.5 text-[15px] text-tinta-suave">
                     <strong className="text-tinta font-semibold">{results.length === 1 ? t("cat.countOne") : t("cat.count", { n: results.length })}</strong>
-                    {verifiedCount > 0 && <> · {t("ex.verified", { n: verifiedCount })}</>}
+                    {verifiedCount > 0 && <> · {verifiedCount === 1 ? t("ex.verifiedOne") : t("ex.verified", { n: verifiedCount })}</>}
                   </p>
                   {cat && (
                     <p className="mt-4 text-sm text-tinta-suave">
@@ -407,7 +434,7 @@ function RefineBar(props: FilterState & { q: string; setQ: (v: string) => void; 
             {(close) => (
               <div className="p-3 w-[260px]">
                 <label className="block text-[13px] font-semibold text-tinta-suave mb-1.5" htmlFor="ex-date">{t("cat.eventDate")}</label>
-                <input id="ex-date" type="date" min={toISO(new Date())} value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
+                <DateField id="ex-date" value={date} onChange={setDate} />
                 <p className="mt-2 text-xs text-tinta-suave">{t("cat.onlyAvailable")}</p>
                 <div className="mt-3 flex justify-between">
                   <button type="button" onClick={() => { setDate(""); close(); }} className="text-sm font-medium text-tinta-suave hover:text-tinta min-h-10 cursor-pointer">{t("ex.clear")}</button>
@@ -526,7 +553,8 @@ function FilterSheet(props: FilterState & { count: number; onClose: () => void }
           </fieldset>
           <div>
             <label htmlFor="sh-date" className="block text-[13px] font-semibold text-tinta-suave mb-1.5">{t("cat.eventDate")}</label>
-            <input id="sh-date" type="date" min={toISO(new Date())} value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
+            <DateField id="sh-date" value={date} onChange={setDate} />
+            <p className="mt-2 text-xs text-tinta-suave">{t("cat.onlyAvailable")}</p>
           </div>
           <button type="button" aria-pressed={verified} onClick={() => setVerified(!verified)} className={cn(chip(verified), "self-start inline-flex items-center gap-2")}>
             {verified && <Check size={15} strokeWidth={2.5} />}

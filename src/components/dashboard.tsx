@@ -29,6 +29,11 @@ export function DashboardShell({ role, nav, children, footer }: { role: Role; na
     if (nav && el) nav.scrollLeft = el.offsetLeft - nav.offsetLeft - (nav.clientWidth - el.offsetWidth) / 2;
   }, [pathname, mounted]);
 
+  const title = [...nav].reverse().find((n) => pathname.startsWith(n.href))?.label;
+  useEffect(() => {
+    if (title) document.title = `${title} · Planneo`;
+  }, [title, pathname]);
+
   if (!mounted) return <div className="min-h-svh" />;
 
   if (!session || session.role !== role) {

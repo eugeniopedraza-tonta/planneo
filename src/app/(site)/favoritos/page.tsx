@@ -5,10 +5,11 @@ import { EVENT_TYPES, PRICE_LABEL, getCategory } from "@/lib/data/catalog";
 import { dayStatus, ratingOf } from "@/lib/data/providers";
 import { useT } from "@/lib/i18n";
 import { REVIEWS } from "@/lib/flags";
-import { cn, toISO, useProviders } from "@/lib/hooks";
+import { cn, useProviders } from "@/lib/hooks";
 import { toggleFavorite, useStore } from "@/lib/store";
+import { DateField } from "@/components/date-field";
 import { AvailabilityTag, Breadcrumbs, ProviderCard } from "@/components/catalog";
-import { ButtonLink, Card, Container, Stars, Toast, VerifiedBadge, buttonClass, inputClass } from "@/components/ui";
+import { ButtonLink, Card, Container, Stars, Toast, VerifiedBadge, buttonClass } from "@/components/ui";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { Heart, WhatsAppGlyph, X } from "@/components/icons";
 
@@ -51,7 +52,7 @@ export default function FavoritesPage() {
               </div>
               <div className="w-full sm:w-[240px]">
                 <label htmlFor="fv-date" className="block text-[13px] font-semibold text-tinta-suave mb-1.5">{t("favs.dateCheck")}</label>
-                <input id="fv-date" type="date" min={toISO(new Date())} value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
+                <DateField id="fv-date" align="right" value={date} onChange={setDate} />
               </div>
             </div>
 
@@ -61,7 +62,7 @@ export default function FavoritesPage() {
               </div>
             ) : (
               <div className="mt-6 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
-                <table className="w-full min-w-[640px] border-separate border-spacing-0 bg-superficie border border-borde-card rounded-[24px] overflow-hidden text-left">
+                <table style={{ minWidth: 150 + favs.length * 200, maxWidth: 150 + favs.length * 340 }} className="w-full border-separate border-spacing-0 bg-superficie border border-borde-card rounded-[24px] overflow-hidden text-left">
                   <thead>
                     <tr>
                       <th className="w-[150px] p-4 align-bottom text-[13px] font-semibold text-tinta-suave" />

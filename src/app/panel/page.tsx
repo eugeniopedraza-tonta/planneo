@@ -63,7 +63,7 @@ export default function PanelHome() {
 
       {!REVIEWS && (
         <Card className="mt-6 p-6">
-          <h2 className="text-lg font-semibold">{t("profile.testimonials")}</h2>
+          <h2 className="text-lg font-semibold">{t("panel.testimonials")}</h2>
           <p className="mt-1 text-sm text-tinta-suave">{t("panel.testimonialsLead")}</p>
           {p.testimonials.map((tm, i) => (
             <figure key={i} className="border-t border-borde-card mt-4 pt-4">
